@@ -54,6 +54,12 @@ function clock(seconds) {
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 }
 
+function searchHint(elapsed) {
+  return elapsed < 10
+    ? 'Ninguém na fila ainda — ampliando a busca...'
+    : 'Conectando você ao perfil de teste...';
+}
+
 /* ------------------------------- auth --------------------------------- */
 
 function openAuth(tab = 'login') {
@@ -412,9 +418,9 @@ function startRandom() {
   state.timers.search = setInterval(() => {
     const elapsed = Math.floor((Date.now() - state.random.searchStart) / 1000);
     $('#search-timer').textContent = clock(elapsed);
-    $('#search-status').textContent = elapsed < 30
+    $('#search-status').textContent = elapsed < 8
       ? 'Conectando você a uma pessoa aleatória online...'
-      : 'Ampliando a busca para encontrar alguém...';
+      : searchHint(elapsed);
   }, 500);
 }
 
@@ -433,9 +439,9 @@ function onRandomQueued() {
   state.timers.search = setInterval(() => {
     const elapsed = Math.floor((Date.now() - state.random.searchStart) / 1000);
     $('#search-timer').textContent = clock(elapsed);
-    $('#search-status').textContent = elapsed < 30
+    $('#search-status').textContent = elapsed < 8
       ? 'Conectando você a uma pessoa aleatória online...'
-      : 'Ampliando a busca para encontrar alguém...';
+      : searchHint(elapsed);
   }, 500);
 }
 
@@ -446,11 +452,15 @@ function onRandomFound(data) {
   state.random.endsAt = Date.now() + data.duration * 1000;
   state.random.sparkSent = false;
   const p = data.partner;
-  $('#random-partner-avatar').textContent = (p.anonymous ? '?' : (p.name || '?').charAt(0)).toUpperCase();
-  $('#random-partner-name').textContent = p.anonymous ? p.alias : p.name;
-  $('#random-partner-meta').textContent = p.anonymous
-    ? `anônimo${p.age ? ' · ' + p.age + ' anos' : ''}${p.city ? ' · ' + p.city : ''}`
-    : `${p.age || ''} anos${p.city ? ' · ' + p.city : ''}`;
+  $('#random-partner-avatar').textContent = (p.isBot ? 'L' : p.anonymous ? '?' : (p.name || '?').charAt(0)).toUpperCase();
+  $('#random-partner-name').textContent = p.anonymous && !p.isBot ? p.alias : p.name;
+  $('#random-partner-meta').textContent = p.isBot
+    ? 'perfil de teste · respostas automáticas'
+    : p.anonymous
+      ? `anônimo${p.age ? ' · ' + p.age + ' anos' : ''}${p.city ? ' · ' + p.city : ''}`
+      : `${p.age || ''} anos${p.city ? ' · ' + p.city : ''}`;
+  $('#random-call').disabled = !!p.isBot;
+  $('#random-call').title = p.isBot ? 'Perfil de teste não suporta vídeo' : 'Chamar por vídeo';
   $('#random-spark').disabled = false;
   $('#random-chat').innerHTML = `<div class="bubble system">⚡ Conexão estabelecida! Vocês têm 8 minutos. Seja gentil.</div>`;
   $('#random-typing').classList.add('hidden');
@@ -541,6 +551,7 @@ $('#call-end').addEventListener('click', () => {
 const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
 async function startCall() {
+  if (state.random.partner?.isBot) { toast('Este perfil de teste não faz chamadas de vídeo. Crie outra conta para testar. 💜'); return; }
   if (state.rtc.active || !state.random.roomId) return;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });

@@ -188,6 +188,7 @@ select option { background: #181022; }
 .random-panel > p { color: var(--muted); max-width: 480px; line-height: 1.65; font-size: 14px; }
 .random-tips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; color: var(--muted); font-size: 12px; }
 .random-tips span { background: var(--panel); border: 1px solid var(--line); padding: 7px 12px; border-radius: 999px; }
+.demo-hint { font-size: 12px !important; color: #cbb6ff !important; max-width: 420px !important; }
 .radar { width: 190px; height: 190px; position: relative; display: grid; place-items: center; }
 .radar-ring { position: absolute; border: 1px solid rgba(255,77,125,.35); border-radius: 50%; }
 .radar-ring.r1 { width: 90px; height: 90px; }
