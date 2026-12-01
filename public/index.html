@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#120a1d" />
+  <meta name="description" content="Conecta — relacionamentos com conexão automática aleatória ao vivo." />
+  <title>Conecta · Conexões que acontecem</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ===================== LANDING ===================== -->
+  <div id="landing" class="landing">
+    <header class="landing-header">
+      <div class="logo"><span class="logo-icon">♥</span> conecta<span class="logo-dot">.</span></div>
+      <button class="btn btn-ghost btn-sm" data-auth="login">Entrar</button>
+    </header>
+
+    <main class="hero">
+      <div class="hero-glow"></div>
+      <div class="hero-copy">
+        <div class="badge"><span class="pulse-dot"></span> conexões reais, agora mesmo</div>
+        <h1>O amor não combina com <em>algoritmo.</em></h1>
+        <p class="hero-sub">Descubra pessoas, combine com quem você gosta — e quando a vontade bater, deixe o destino decidir com a <strong>Conexão Aleatória</strong>: você é ligado(a) a alguém aleatório na hora, sem filtro, sem joguinho.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" data-auth="register">Criar minha conta grátis <span>→</span></button>
+          <button class="btn btn-outline btn-lg" data-auth="login">Já tenho conta</button>
+        </div>
+        <div class="hero-stats"><span id="stat-users">—</span> pessoas · <span id="stat-online">—</span> online agora · <span id="stat-matches">—</span> conexões feitas</div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="orbit orbit-1"></div><div class="orbit orbit-2"></div>
+        <div class="float-card card-a">
+          <div class="avatar-grad g1">M</div>
+          <div><b>Mariana, 26</b><small>São Paulo · 🎧 Música</small></div>
+          <span class="heart">♥</span>
+        </div>
+        <div class="float-card card-b">
+          <div class="spark-icon">⚡</div>
+          <div><b>Ligação aleatória!</b><small>Conectando você a alguém...</small></div>
+        </div>
+        <div class="float-card card-c">
+          <div class="avatar-grad g2">R</div>
+          <div><b>Rafael, 29</b><small>Curitiba · ☕ Café</small></div>
+          <span class="heart">♥</span>
+        </div>
+        <div class="center-heart">♥</div>
+      </div>
+    </main>
+
+    <section class="features" id="features">
+      <h2>Feito para quem quer <em>sentir</em>, não só deslizar.</h2>
+      <div class="feature-grid">
+        <article class="feature">
+          <div class="feature-icon">⚡</div>
+          <h3>Ligação automática aleatória</h3>
+          <p>Aperte um botão e seja conectado(a) na hora a outra pessoa online. Bate-papo anônimo com contador de tempo — e a identidade só aparece se os dois quiserem.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">🎥</div>
+          <h3>Voz e vídeo no impulso</h3>
+          <p>Dentro da conexão aleatória, chame para ver e ouvir a pessoa. Sem agendar, sem pressão: se não der, é só pular para a próxima.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">💞</div>
+          <h3>Matches de verdade</h3>
+          <p>Curtiu e foi curtido(a)? Vocês viram match e podem conversar à vontade. A conexão aleatória também pode virar match com um duplo click de simpatia.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">🔒</div>
+          <h3>No seu controle</h3>
+          <p>Filtros de idade e gênero, modo anônimo, bloqueio de quem você não quer ver e saída imediata de qualquer conversa.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <div class="logo"><span class="logo-icon">♥</span> conecta<span class="logo-dot">.</span></div>
+      <p>Feito para aproximar pessoas. Seja gentil. 💜</p>
+    </footer>
+  </div>
+
+  <!-- ===================== AUTH MODAL ===================== -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-auth></div>
+    <div class="modal-card auth-card">
+      <button class="modal-close" data-close-auth aria-label="Fechar">×</button>
+      <div class="logo logo-center"><span class="logo-icon">♥</span> conecta<span class="logo-dot">.</span></div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Entrar</button>
+        <button class="auth-tab" data-tab="register">Criar conta</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label>E-mail<input type="email" name="email" placeholder="voce@email.com" required autocomplete="email" /></label>
+        <label>Senha<input type="password" name="password" placeholder="sua senha" required minlength="6" autocomplete="current-password" /></label>
+        <div class="form-error" id="login-error"></div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>Seu nome<input type="text" name="name" placeholder="Como quer ser chamado(a)" required maxlength="40" /></label>
+        <label>E-mail<input type="email" name="email" placeholder="voce@email.com" required autocomplete="email" /></label>
+        <label>Senha<input type="password" name="password" placeholder="mínimo 6 caracteres" required minlength="6" autocomplete="new-password" /></label>
+        <div class="form-row">
+          <label>Idade<input type="number" name="age" value="25" min="18" max="99" required /></label>
+          <label>Cidade<input type="text" name="city" placeholder="Opcional" maxlength="60" /></label>
+        </div>
+        <div class="form-row">
+          <label>Sou<select name="gender"><option value="prefiro_nao_dizer">Prefiro não dizer</option><option value="mulher">Mulher</option><option value="homem">Homem</option><option value="nao_binario">Não binário</option></select></label>
+          <label>Procuro<select name="lookingFor"><option value="todos">Todos</option><option value="mulheres">Mulheres</option><option value="homens">Homens</option></select></label>
+        </div>
+        <div class="form-error" id="register-error"></div>
+        <button class="btn btn-primary btn-block" type="submit">Criar conta e começar</button>
+        <p class="form-note">Ao continuar, você concorda em tratar todas as pessoas com respeito. 💜</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== APP ===================== -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="logo"><span class="logo-icon">♥</span> conecta<span class="logo-dot">.</span></div>
+      <div class="topbar-status"><span class="pulse-dot"></span><span id="online-count">0</span> online agora</div>
+      <button id="topbar-avatar" class="topbar-avatar" title="Meu perfil"></button>
+    </header>
+
+    <nav class="sidebar" aria-label="Navegação principal">
+      <button class="nav-item active" data-view="discover"><span class="nav-icon">✦</span><span>Descobrir</span></button>
+      <button class="nav-item nav-random" data-view="random"><span class="nav-icon">⚡</span><span>Aleatória</span><i class="nav-live"></i></button>
+      <button class="nav-item" data-view="matches"><span class="nav-icon">💬</span><span>Conversas</span><i class="nav-badge hidden" id="nav-unread">0</i></button>
+      <button class="nav-item" data-view="profile"><span class="nav-icon">👤</span><span>Perfil</span></button>
+      <button class="nav-item nav-logout" id="logout-btn"><span class="nav-icon">↪</span><span>Sair</span></button>
+    </nav>
+
+    <main class="content">
+      <!-- DESCOBRIR -->
+      <section class="view active" id="view-discover">
+        <div class="view-head">
+          <div><h1>Descobrir pessoas</h1><p>Deslize ou use os botões. Curtiu? Toque no coração.</p></div>
+          <button id="reset-discover" class="btn btn-ghost btn-sm" title="Ver perfis novamente">↺ Recomeçar</button>
+        </div>
+        <div class="discover-wrap">
+          <div id="card-stack" class="card-stack"></div>
+          <div id="discover-empty" class="empty-state hidden">
+            <div class="empty-icon">✨</div>
+            <h2>Você viu todo mundo por aqui!</h2>
+            <p>Novas pessoas chegam toda hora. Volte em breve — ou tente a Conexão Aleatória agora.</p>
+            <div class="empty-actions">
+              <button class="btn btn-primary" data-view="random">⚡ Tentar conexão aleatória</button>
+              <button class="btn btn-outline" id="empty-reset">Ver novamente</button>
+            </div>
+          </div>
+          <div id="discover-actions" class="discover-actions hidden">
+            <button id="btn-pass" class="circle-btn pass" title="Passar (←)">✕</button>
+            <button id="btn-super" class="circle-btn super" title="Super like (↑)">★</button>
+            <button id="btn-like" class="circle-btn like" title="Curtir (→)">♥</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONEXÃO ALEATÓRIA -->
+      <section class="view" id="view-random">
+        <div class="view-head">
+          <div><h1>Conexão Aleatória <span class="live-pill">AO VIVO</span></h1><p>O destino escolhe. Você decide se fica.</p></div>
+        </div>
+
+        <div class="random-layout">
+          <div class="random-main">
+            <!-- IDLE -->
+            <div id="random-idle" class="random-panel">
+              <div class="radar">
+                <div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div>
+                <div class="radar-core">⚡</div>
+              </div>
+              <h2>Pronto(a) para o inesperado?</h2>
+              <p>Vamos te ligar a uma pessoa aleatória que também está procurando. O bate-papo é anônimo e some depois de 8 minutos — a menos que os dois queiram se conhecer.</p>
+              <button id="random-start" class="btn btn-primary btn-lg">⚡ Iniciar ligação aleatória</button>
+              <div class="random-tips"><span>🎭 Anônimo até decidir</span><span>⏱ 8 minutos</span><span>⏭ Pule quando quiser</span></div>
+            </div>
+
+            <!-- SEARCHING -->
+            <div id="random-searching" class="random-panel hidden">
+              <div class="radar searching">
+                <div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div>
+                <div class="radar-core">⌛</div>
+              </div>
+              <h2>Procurando alguém...</h2>
+              <p id="search-status">Conectando você a uma pessoa aleatória online.</p>
+              <div class="search-timer" id="search-timer">00:00</div>
+              <button id="random-cancel" class="btn btn-outline">Cancelar busca</button>
+            </div>
+
+            <!-- CONNECTED -->
+            <div id="random-connected" class="random-panel connected hidden">
+              <div class="connected-head">
+                <div class="partner-info">
+                  <div class="avatar-grad g3" id="random-partner-avatar">?</div>
+                  <div><b id="random-partner-name">Desconhecido(a)</b><small id="random-partner-meta">anônimo · conectado(a)</small></div>
+                </div>
+                <div class="connection-timer" id="connection-timer">08:00</div>
+              </div>
+              <div id="video-stage" class="video-stage hidden">
+                <video id="remote-video" autoplay playsinline></video>
+                <video id="local-video" autoplay playsinline muted></video>
+                <button id="call-end" class="btn btn-danger btn-sm">Encerrar vídeo</button>
+              </div>
+              <div class="random-chat" id="random-chat"></div>
+              <div class="typing-line hidden" id="random-typing">digitando...</div>
+              <div class="chat-input">
+                <input id="random-input" type="text" maxlength="1000" placeholder="Diga algo..." autocomplete="off" />
+                <button id="random-send" class="btn btn-primary btn-sm">Enviar</button>
+              </div>
+              <div class="connected-actions">
+                <button id="random-skip" class="btn btn-outline">⏭ Pular</button>
+                <button id="random-call" class="btn btn-outline">🎥 Vídeo</button>
+                <button id="random-spark" class="btn btn-spark">💜 Dar match</button>
+                <button id="random-leave" class="btn btn-ghost">Sair</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="random-side">
+            <h3>Seus filtros</h3>
+            <p class="side-hint">Ajuste antes de iniciar. Se ninguém aparecer, o sistema amplia a busca sozinho.</p>
+            <label>Quero conectar com
+              <select id="filter-gender"><option value="todos">Todos</option><option value="mulheres">Mulheres</option><option value="homens">Homens</option></select>
+            </label>
+            <div class="form-row">
+              <label>Idade mín.<input id="filter-min" type="number" value="18" min="18" max="99" /></label>
+              <label>Idade máx.<input id="filter-max" type="number" value="99" min="18" max="99" /></label>
+            </div>
+            <label class="check-row"><input id="filter-anonymous" type="checkbox" checked /> <span>Modo anônimo (sua foto só aparece após match)</span></label>
+            <div class="side-note"><b>Como funciona:</b><br />1️⃣ Você entra na fila<br />2️⃣ O sistema te liga a alguém<br />3️⃣ Conversem, usem vídeo se quiserem<br />4️⃣ Se os dois clicarem em "Dar match", viram match para sempre 💞</div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- CONVERSAS -->
+      <section class="view" id="view-matches">
+        <div class="view-head"><div><h1>Conversas</h1><p>Seus matches e histórias começadas.</p></div></div>
+        <div class="chat-layout">
+          <aside class="match-list" id="match-list"></aside>
+          <div class="chat-panel" id="chat-panel">
+            <div class="chat-empty" id="chat-empty"><div class="empty-icon">💬</div><h3>Escolha uma conversa</h3><p>Ou vá em Descobrir para encontrar alguém novo.</p></div>
+            <div id="chat-active" class="chat-active hidden">
+              <div class="chat-header">
+                <div class="avatar-grad g4" id="chat-avatar"></div>
+                <div><b id="chat-name"></b><small id="chat-status">online</small></div>
+              </div>
+              <div class="messages" id="messages"></div>
+              <div class="typing-line hidden" id="chat-typing">digitando...</div>
+              <div class="chat-input">
+                <input id="chat-input" type="text" maxlength="2000" placeholder="Escreva uma mensagem..." autocomplete="off" />
+                <button id="chat-send" class="btn btn-primary btn-sm">Enviar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERFIL -->
+      <section class="view" id="view-profile">
+        <div class="view-head"><div><h1>Meu perfil</h1><p>Um perfil honesto chama mais atenção. Mostre quem você é.</p></div></div>
+        <div class="profile-layout">
+          <div class="profile-preview">
+            <div class="profile-photo" id="profile-photo-preview"><span>?</span></div>
+            <h2 id="profile-name-preview">Seu nome</h2>
+            <p id="profile-meta-preview">—</p>
+          </div>
+          <form id="profile-form" class="profile-form card">
+            <label>Foto
+              <div class="photo-actions">
+                <input type="file" id="photo-file" accept="image/*" hidden />
+                <button type="button" class="btn btn-outline btn-sm" id="photo-upload-btn">📷 Escolher foto</button>
+                <input type="url" id="photo-url" name="photoUrl" placeholder="Ou cole uma URL de imagem" />
+              </div>
+            </label>
+            <div class="form-row">
+              <label>Nome<input type="text" name="name" maxlength="40" required /></label>
+              <label>Idade<input type="number" name="age" min="18" max="99" required /></label>
+            </div>
+            <div class="form-row">
+              <label>Cidade<input type="text" name="city" maxlength="60" /></label>
+              <label>Sou<select name="gender"><option value="prefiro_nao_dizer">Prefiro não dizer</option><option value="mulher">Mulher</option><option value="homem">Homem</option><option value="nao_binario">Não binário</option></select></label>
+            </div>
+            <label>Sobre você<textarea name="bio" rows="4" maxlength="500" placeholder="Conte algo que te torna único(a)..."></textarea></label>
+            <label>Interesses <small>(separe por vírgula)</small><input type="text" name="interests" placeholder="música, café, viagens, filmes" /></label>
+            <div class="form-error" id="profile-error"></div>
+            <button class="btn btn-primary" type="submit">Salvar alterações</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== MODAIS ===================== -->
+  <div id="match-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-match></div>
+    <div class="modal-card match-card">
+      <div class="match-burst">💞</div>
+      <h2>É um match!</h2>
+      <p id="match-modal-text">Vocês curtiram um ao outro.</p>
+      <div class="match-avatars" id="match-avatars"></div>
+      <button class="btn btn-primary btn-block" id="match-chat-btn">Mandar uma mensagem</button>
+      <button class="btn btn-ghost btn-block" data-close-match>Continuar explorando</button>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

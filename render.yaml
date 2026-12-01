@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: conecta
+    displayName: Conecta - Ligação Aleatória
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /opt/render/project/src/data
