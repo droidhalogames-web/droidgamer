@@ -109,6 +109,10 @@ a { color: inherit; }
 .modal-card { position: relative; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: #181022; border: 1px solid var(--line); border-radius: 24px; padding: 32px; box-shadow: var(--shadow); animation: fadeUp .25s ease; }
 .modal-close { position: absolute; top: 14px; right: 18px; background: none; border: 0; color: var(--muted); font-size: 28px; line-height: 1; }
 .modal-close:hover { color: var(--text); }
+.btn-google { background: #fff; color: #1f1f1f; border-color: #fff; font-weight: 700; box-shadow: 0 6px 18px rgba(255,255,255,.12); }
+.btn-google:hover { background: #f1f1f1; box-shadow: 0 10px 24px rgba(255,255,255,.18); }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin: 20px 0 14px; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .auth-tabs { display: flex; gap: 6px; background: rgba(255,255,255,.05); padding: 5px; border-radius: 999px; margin-bottom: 24px; }
 .auth-tab { flex: 1; border: 0; background: none; color: var(--muted); padding: 10px; border-radius: 999px; font-weight: 700; font-size: 14px; }
 .auth-tab.active { background: linear-gradient(120deg, var(--primary), var(--primary-2)); color: white; }

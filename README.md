@@ -92,6 +92,26 @@ Aponte um domínio para o IP público e use Certbot para HTTPS.
 
 Fontes: [Render free tier docs](https://render.com/docs/free), [state of free hosting 2026](https://snapdeploy.dev/state-of-free-hosting), [Oracle Always Free](https://www.oracle.com/cloud/free/).
 
+## 🔑 Ativar login com Gmail / Google
+
+1. Acesse https://console.cloud.google.com/apis/credentials → **Criar credenciais → ID do cliente OAuth**.
+2. Tipo: **Aplicativo da Web**. Nome: `Conecta`.
+3. Em **URIs de redirecionamento autorizados**, adicione:
+   - local: `http://localhost:3000/auth/google/callback`
+   - produção (Render): `https://conecta.onrender.com/auth/google/callback` (troque pelo seu domínio)
+4. Copie o **Client ID** e o **Client Secret**.
+5. Localmente, crie um arquivo `.env` ou exporte variáveis antes de iniciar:
+   ```bash
+   GOOGLE_CLIENT_ID=seu-id.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=seu-secret
+   node server.js
+   ```
+6. No Render: **Environment → Add Environment Variable** com as mesmas chaves. Se usar o Blueprint, os campos `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `PUBLIC_URL` aparecem para preenchimento (`sync: false`). Defina `PUBLIC_URL` como a URL completa do site (ex.: `https://conecta.onrender.com`).
+
+O botão **Continuar com Google** aparece na tela de entrada. Contas novas são criadas automaticamente com o e-mail do Gmail e levam ao perfil para completar idade, cidade e bio. Contas já existentes com o mesmo e-mail são vinculadas.
+
+> O fluxo OAuth foi testado de ponta a ponta com um provedor simulado. Para usar de verdade, basta inserir as credenciais reais do seu projeto Google.
+
 ## 🔧 Notas para produção
 
 - Troque o SQLite por PostgreSQL (com disco persistente) antes de ter usuários reais.

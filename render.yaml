@@ -12,3 +12,9 @@ services:
         value: production
       - key: DATA_DIR
         value: /opt/render/project/src/data
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: PUBLIC_URL
+        sync: false

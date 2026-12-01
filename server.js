@@ -65,6 +65,9 @@ CREATE INDEX IF NOT EXISTS idx_messages_match ON messages(match_id, id);
 CREATE INDEX IF NOT EXISTS idx_swipes_from ON swipes(from_id);
 `);
 
+// Migração: login com Google
+try { db.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run(); } catch { /* coluna já existe */ }
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -227,6 +230,99 @@ app.post('/api/logout', (req, res) => {
   if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
   res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'lax' });
   res.json({ ok: true });
+});
+
+/* ------------------------- login com Google -------------------------- */
+
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
+const GOOGLE_AUTH_URL = process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth';
+const GOOGLE_TOKEN_URL = process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token';
+const GOOGLE_USERINFO_URL = process.env.GOOGLE_USERINFO_URL || 'https://www.googleapis.com/oauth2/v3/userinfo';
+const OAUTH_STATE_COOKIE = 'conecta_oauth_state';
+
+function requestOrigin(req) {
+  return process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+}
+function googleRedirectUri(req) {
+  return `${requestOrigin(req)}/auth/google/callback`;
+}
+function googleEnabled(req, res) {
+  if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) return true;
+  res.redirect('/?auth_error=' + encodeURIComponent('Login com Google ainda não configurado no servidor. Use e-mail e senha.'));
+  return false;
+}
+
+app.get('/auth/google', (req, res) => {
+  if (!googleEnabled(req, res)) return;
+  const state = crypto.randomBytes(16).toString('hex');
+  const secure = req.headers['x-forwarded-proto'] === 'https' || req.secure;
+  res.cookie(OAUTH_STATE_COOKIE, state, { httpOnly: true, secure, sameSite: 'lax', maxAge: 10 * 60 * 1000 });
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: googleRedirectUri(req),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    prompt: 'select_account',
+  });
+  res.redirect(GOOGLE_AUTH_URL + '?' + params.toString());
+});
+
+app.get('/auth/google/callback', async (req, res) => {
+  const stateCookie = (req.headers.cookie || '').split(';').map((c) => c.trim())
+    .find((c) => c.startsWith(OAUTH_STATE_COOKIE + '='));
+  const savedState = stateCookie ? decodeURIComponent(stateCookie.slice(OAUTH_STATE_COOKIE.length + 1)) : '';
+  res.clearCookie(OAUTH_STATE_COOKIE, { httpOnly: true, sameSite: 'lax' });
+
+  const fail = (msg) => res.redirect('/?auth_error=' + encodeURIComponent(msg));
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return fail('Login com Google não configurado.');
+  if (!req.query.code || !savedState || req.query.state !== savedState) return fail('Login cancelado ou inválido. Tente novamente.');
+
+  try {
+    const tokenRes = await fetch(GOOGLE_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: String(req.query.code),
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: googleRedirectUri(req),
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokens = await tokenRes.json();
+    if (!tokens.access_token) return fail('Não foi possível confirmar sua conta Google.');
+
+    const infoRes = await fetch(GOOGLE_USERINFO_URL, {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    const info = await infoRes.json();
+    if (!info.email || info.email_verified !== true) return fail('Use uma conta Gmail verificada.');
+
+    const email = String(info.email).toLowerCase();
+    let user = db.prepare('SELECT * FROM users WHERE email = ? OR google_id = ?').get(email, info.sub);
+    let isNew = false;
+    if (!user) {
+      const salt = crypto.randomBytes(16).toString('hex');
+      const name = clean(info.name || email.split('@')[0], 40) || 'Usuario Google';
+      const result = db.prepare(`
+        INSERT INTO users (email, name, password_hash, salt, age, gender, looking_for, city, bio, interests, photo, google_id)
+        VALUES (?, ?, ?, ?, ?, 'prefiro_nao_dizer', 'todos', '', '', '[]', ?, ?)
+      `).run(email, name, hashPassword(crypto.randomBytes(24).toString('hex'), salt), salt, 25, cleanPhoto(info.picture || ''), info.sub);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
+      isNew = true;
+    } else if (!user.google_id && info.sub) {
+      db.prepare('UPDATE users SET google_id = ?, photo = CASE WHEN photo = \'\' THEN ? ELSE photo END WHERE id = ?').run(info.sub, cleanPhoto(info.picture || ''), user.id);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+
+    createSession(res, req, user.id);
+    res.redirect(isNew ? '/?google_new=1' : '/');
+  } catch (err) {
+    console.error('Google OAuth:', err);
+    fail('Erro ao entrar com Google. Tente novamente.');
+  }
 });
 
 app.put('/api/profile', auth, (req, res) => {

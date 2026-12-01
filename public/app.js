@@ -77,6 +77,8 @@ $$('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.da
 $$('[data-close-auth]').forEach((b) => b.addEventListener('click', closeAuth));
 $$('.auth-tab').forEach((b) => b.addEventListener('click', () => switchAuthTab(b.dataset.tab)));
 
+$('#google-btn').addEventListener('click', () => { window.location.href = '/auth/google'; });
+
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const err = $('#login-error'); err.textContent = '';
@@ -744,10 +746,25 @@ $('#profile-form').addEventListener('submit', async (e) => {
 
 (async function init() {
   refreshStats();
+  const params = new URLSearchParams(location.search);
+  const authError = params.get('auth_error');
+  const googleNew = params.get('google_new');
+
   try {
     const { user } = await api('/api/me');
-    if (user) enterApp(user);
+    if (user) {
+      enterApp(user);
+      if (googleNew) {
+        switchView('profile');
+        toast('Conta criada com Google! Complete seu perfil. 💜');
+      }
+    } else if (authError) {
+      openAuth('login');
+      $('#login-error').textContent = authError;
+    }
   } catch { /* sem sessão */ }
+
+  if (authError || googleNew) history.replaceState(null, '', '/');
 })();
 
 window.addEventListener('beforeunload', () => state.socket?.disconnect());
