@@ -77,9 +77,7 @@ const io = new Server(server, {
 
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(path.join(__dirname, 'public'), {
-  maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
-}));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 
 /* ------------------------------- helpers ------------------------------- */
 
