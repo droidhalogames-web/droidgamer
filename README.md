@@ -100,11 +100,11 @@ Fontes: [Render free tier docs](https://render.com/docs/free), [state of free ho
    - local: `http://localhost:3000/auth/google/callback`
    - produção (Render): `https://conecta.onrender.com/auth/google/callback` (troque pelo seu domínio)
 4. Copie o **Client ID** e o **Client Secret**.
-5. Localmente, crie um arquivo `.env` ou exporte variáveis antes de iniciar:
+5. Localmente, copie `.env.example` para `.env` e preencha:
    ```bash
-   GOOGLE_CLIENT_ID=seu-id.apps.googleusercontent.com
-   GOOGLE_CLIENT_SECRET=seu-secret
-   node server.js
+   cp .env.example .env
+   # edite .env com seu Client ID e Client Secret
+   npm start
    ```
 6. No Render: **Environment → Add Environment Variable** com as mesmas chaves. Se usar o Blueprint, os campos `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `PUBLIC_URL` aparecem para preenchimento (`sync: false`). Defina `PUBLIC_URL` como a URL completa do site (ex.: `https://conecta.onrender.com`).
 
