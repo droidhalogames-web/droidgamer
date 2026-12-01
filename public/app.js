@@ -745,6 +745,8 @@ $('#profile-form').addEventListener('submit', async (e) => {
 /* -------------------------------- init -------------------------------- */
 
 (async function init() {
+  $('#canonical').href = location.origin + '/';
+  $('#og-url').content = location.origin + '/';
   refreshStats();
   const params = new URLSearchParams(location.search);
   const authError = params.get('auth_error');
