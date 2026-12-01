@@ -1,4 +1,4 @@
-# ♥ Conecta — site de relacionamento com ligação automática aleatória
+# ♥ Blind Date — site de relacionamento com ligação automática aleatória
 
 Um site de relacionamento completo (estilo Tinder) com uma função exclusiva: **Conexão Aleatória AO VIVO**. Você entra numa fila e o sistema te liga automaticamente a outra pessoa online, com bate-papo anônimo, contador de tempo, vídeo e match mútuo.
 
@@ -95,7 +95,7 @@ Fontes: [Render free tier docs](https://render.com/docs/free), [state of free ho
 ## 🔑 Ativar login com Gmail / Google
 
 1. Acesse https://console.cloud.google.com/apis/credentials → **Criar credenciais → ID do cliente OAuth**.
-2. Tipo: **Aplicativo da Web**. Nome: `Conecta`.
+2. Tipo: **Aplicativo da Web**. Nome: `Blind Date` (se você já criou como `Conecta`, pode manter).
 3. Em **URIs de redirecionamento autorizados**, adicione:
    - local: `http://localhost:3000/auth/google/callback`
    - produção (Render): `https://conecta.onrender.com/auth/google/callback` (troque pelo seu domínio)

@@ -188,7 +188,7 @@ app.get('/sitemap.xml', (req, res) => {
 </urlset>`);
 });
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Conecta', time: new Date().toISOString() }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Blind Date', time: new Date().toISOString() }));
 
 app.get('/api/me', (req, res) => {
   const user = currentUser(req);

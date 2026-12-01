@@ -1,8 +1,8 @@
 {
-  "name": "conecta-amor-aleatorio",
+  "name": "blind-date-random-dating",
   "version": "1.0.0",
   "private": true,
-  "description": "Site de relacionamento com conexao automatica aleatoria ao vivo",
+  "description": "Blind Date - dating site with live random connection, anonymous chat and video",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

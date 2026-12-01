@@ -101,7 +101,7 @@ $('#register-form').addEventListener('submit', async (e) => {
     }) });
     enterApp(user);
     closeAuth();
-    toast('Bem-vindo(a) ao Conecta! 💜');
+    toast('Bem-vindo(a) ao Blind Date! 💜');
   } catch (ex) { err.textContent = ex.message; }
 });
 
