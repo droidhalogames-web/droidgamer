@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: '22'
       - key: DATA_DIR
         value: /opt/render/project/src/data
       - key: GOOGLE_CLIENT_ID

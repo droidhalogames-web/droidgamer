@@ -9,10 +9,9 @@
     "dev": "node --watch server.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1",
     "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "socket.io": "^4.8.1"

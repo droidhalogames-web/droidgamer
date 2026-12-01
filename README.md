@@ -20,7 +20,7 @@ Um site de relacionamento completo (estilo Tinder) com uma função exclusiva: *
 
 ## 🚀 Rodar localmente
 
-Requer **Node.js 18+** (testado no 22).
+Requer **Node.js 22+** (usa o módulo nativo `node:sqlite`, sem dependências de compilação).
 
 ```bash
 cd conecta
