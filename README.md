@@ -12,7 +12,8 @@ Um site de relacionamento completo (estilo Tinder) com uma função exclusiva: *
   - bate-papo em tempo real, indicador de "digitando" e timer de 8 minutos;
   - **chamada de voz/vídeo** via WebRTC dentro da conexão;
   - botão **Dar match**: se os dois clicarem, viram match permanente;
-  - pular para a próxima pessoa ou sair quando quiser.
+  - pular para a próxima pessoa ou sair quando quiser;
+  - **se não houver ninguém na fila**, após 10 segundos o sistema conecta você a um perfil de teste ("Luna demo") que conversa automaticamente — assim dá para testar sozinho(a). Para conexões reais, abra duas contas em dispositivos diferentes.
 - **Conversas**: chat em tempo real com seus matches, status online e notificações.
 - **Perfil**: foto (upload com redimensionamento ou URL), bio, interesses e preferências.
 - **Segurança básica**: senha com scrypt + salt, sessão em cookie HttpOnly, limites de tamanho, SQL parametrizado e rate limit nas rotas de login/cadastro.
