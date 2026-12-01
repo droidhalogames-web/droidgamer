@@ -112,6 +112,16 @@ O botão **Continuar com Google** aparece na tela de entrada. Contas novas são 
 
 > O fluxo OAuth foi testado de ponta a ponta com um provedor simulado. Para usar de verdade, basta inserir as credenciais reais do seu projeto Google.
 
+### Erro "Queremos confirmar que é realmente você..." do Google
+
+Isso é uma barreira de segurança do **Google**, não do site. Normalmente acontece quando o app OAuth está novo/em teste ou quando o acesso vem de dispositivo/rede desconhecida. Resolva assim:
+
+1. **Adicione seu Gmail como usuário de teste:** Google Cloud Console → **OAuth consent screen** → em *Testing*, clique em **+ Add users** e adicione o e-mail que você está usando.
+2. **Ou publique o app:** em *OAuth consent screen*, mude **Publishing status** de `Testing` para `In Production`. Como pedimos só `openid, email, profile`, não é necessária verificação avançada.
+3. **Confira o redirect URI:** ele precisa ser idêntico ao cadastrado, inclusive barra final e protocolo (`http` local / `https` em produção).
+4. **Tente num dispositivo/navegador onde você já esteja logado no Google**, em uma rede conhecida (evite VPN/mobile dados) e sem janela anônima.
+5. Se mudou as credenciais, reinicie o servidor para recarregar as variáveis de ambiente.
+
 ## 🔧 Notas para produção
 
 - Troque o SQLite por PostgreSQL (com disco persistente) antes de ter usuários reais.
