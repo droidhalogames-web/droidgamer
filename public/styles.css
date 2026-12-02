@@ -118,6 +118,15 @@ input::placeholder, textarea::placeholder { color: #ada79d; }
 .view-head p, .profile-body .city, .typing-line { color: var(--quiet); font-size: .9rem; }
 
 /* Profile deck */
+.people-actions, .people-search, .person-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.people-search { align-items: end; }
+.people-search label { flex: 1 1 180px; max-width: 440px; }
+.people-section { margin-top: 26px; }
+.people-section h2 { font: 1.5rem var(--serif); margin-bottom: 10px; }
+.people-section p, .person-meta { color: var(--quiet); font-size: .88rem; }
+.person-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.person-info { flex: 1 1 160px; overflow-wrap: anywhere; }
+.person-meta { display: block; }
 .discover-wrap { max-width: 440px; margin-inline: auto; }
 .card-stack { height: clamp(410px, 58vh, 570px); position: relative; }
 .card-stack:empty { display: none; }

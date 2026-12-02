@@ -63,7 +63,20 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_match ON messages(match_id, id);
 CREATE INDEX IF NOT EXISTS idx_swipes_from ON swipes(from_id);
+CREATE TABLE IF NOT EXISTS contacts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sender INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipient INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN ('friend','suitor')),
+  accepted INTEGER NOT NULL DEFAULT 0,
+  CHECK(sender != recipient)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS contacts_pair ON contacts(min(sender,recipient), max(sender,recipient));
+CREATE INDEX IF NOT EXISTS contacts_sender ON contacts(sender);
+CREATE INDEX IF NOT EXISTS contacts_recipient ON contacts(recipient);
 `);
+db.function('search_name', { deterministic: true }, name =>
+  name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
 
 // Migração: login com Google
 try { db.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run(); } catch { /* coluna já existe */ }
@@ -365,6 +378,55 @@ app.get('/api/discover', auth, (req, res) => {
     ORDER BY RANDOM() LIMIT 24
   `).all(req.user.id, req.user.id);
   res.json({ profiles: rows.map((u) => publicUser(u, req.user.id)) });
+});
+
+app.get('/api/contacts', auth, (req, res) => {
+  const me = req.user.id;
+  const contacts = db.prepare(`
+    SELECT c.id AS contactId, c.kind, c.accepted, c.sender, u.id, u.name, u.age, u.city
+    FROM contacts c JOIN users u ON u.id = CASE WHEN c.sender = ? THEN c.recipient ELSE c.sender END
+    WHERE c.sender = ? OR c.recipient = ? ORDER BY c.id DESC
+  `).all(me, me, me);
+  const query = clean(req.query.q, 40);
+  const results = query ? db.prepare(`
+    SELECT id, name, age, city FROM users
+    WHERE id != ? AND id != ? AND instr(search_name(name), search_name(?)) > 0
+    ORDER BY search_name(name) = search_name(?) DESC, search_name(name), id LIMIT 25
+  `).all(me, BOT_USER.id, query, query) : [];
+  res.json({ contacts, results });
+});
+
+function contactsChanged(userId) {
+  socketsByUser.get(userId)?.forEach(sid => io.to(sid).emit('contacts-changed'));
+}
+
+app.post('/api/contacts', auth, (req, res) => {
+  const { userId, kind } = req.body || {};
+  if (!Number.isSafeInteger(userId) || userId === req.user.id || !['friend', 'suitor'].includes(kind)) {
+    return res.status(400).json({ error: 'Escolha um perfil e um tipo de convite.' });
+  }
+  if (userId === BOT_USER.id || !db.prepare('SELECT id FROM users WHERE id = ?').get(userId)) {
+    return res.status(404).json({ error: 'Perfil não encontrado.' });
+  }
+  const added = db.prepare('INSERT OR IGNORE INTO contacts(sender,recipient,kind) VALUES (?,?,?)')
+    .run(req.user.id, userId, kind);
+  if (!added.changes) return res.status(409).json({ error: 'Já existe um convite ou vínculo entre vocês.' });
+  contactsChanged(userId);
+  res.status(201).json({ ok: true });
+});
+
+app.post('/api/contacts/:id/respond', auth, (req, res) => {
+  const id = Number(req.params.id);
+  const action = req.body?.action;
+  if (!Number.isSafeInteger(id) || !['accept', 'decline'].includes(action)) {
+    return res.status(400).json({ error: 'Resposta inválida.' });
+  }
+  const sql = action === 'accept' ? 'UPDATE contacts SET accepted = 1' : 'DELETE FROM contacts';
+  const updated = db.prepare(`${sql} WHERE id = ? AND recipient = ? AND accepted = 0 RETURNING sender`)
+    .get(id, req.user.id);
+  if (!updated) return res.status(404).json({ error: 'Este convite não está mais disponível.' });
+  contactsChanged(updated.sender);
+  res.json({ ok: true });
 });
 
 app.post('/api/swipe', auth, (req, res) => {

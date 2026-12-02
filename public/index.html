@@ -145,7 +145,10 @@
       <section class="view active" id="view-discover">
         <div class="view-head">
           <div><span class="eyebrow">01 / Explorar</span><h1>Descobrir pessoas</h1><p>Deslize para conhecer. Toque no coração se alguém despertar sua curiosidade.</p></div>
-          <button id="reset-discover" class="btn btn-ghost btn-sm" title="Ver perfis novamente">↺ Recomeçar</button>
+          <div class="people-actions">
+            <button class="btn btn-primary btn-sm" data-view="people">Buscar pessoas</button>
+            <button id="reset-discover" class="btn btn-ghost btn-sm" title="Ver perfis novamente">↺ Recomeçar</button>
+          </div>
         </div>
         <div class="discover-wrap">
           <div id="card-stack" class="card-stack"></div>
@@ -164,6 +167,19 @@
             <button id="btn-like" class="circle-btn like" title="Curtir (→)">♥</button>
           </div>
         </div>
+      </section>
+
+      <section class="view" id="view-people">
+        <div class="view-head">
+          <div><span class="eyebrow">Descobrir / Contatos</span><h1>Buscar pessoas</h1><p>Encontre um perfil e convide a pessoa para ser amiga ou pretendente.</p></div>
+          <button class="btn btn-outline btn-sm" data-view="discover">Voltar a Descobrir</button>
+        </div>
+        <form class="people-search" id="people-search">
+          <label>Nome do perfil<input type="search" name="q" maxlength="40" placeholder="Digite o nome ou parte dele" /></label>
+          <button class="btn btn-primary" type="submit">Buscar</button>
+        </form>
+        <p class="form-error" id="people-error" role="alert"></p>
+        <div id="people-directory" aria-live="polite"></div>
       </section>
 
       <!-- CONEXÃO ALEATÓRIA -->

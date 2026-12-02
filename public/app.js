@@ -149,7 +149,8 @@ function updateAvatar() {
 
 function switchView(view) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
-  $$('.nav-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  $$('.nav-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === (view === 'people' ? 'discover' : view)));
+  if (view === 'people') loadPeople();
   if (view === 'matches') { loadMatches(); }
   if (view === 'profile') { fillProfileForm(); }
 }
@@ -159,6 +160,83 @@ $$('.nav-item[data-view], [data-view]').forEach((b) => b.addEventListener('click
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }));
 $('#topbar-avatar').addEventListener('click', () => switchView('profile'));
+
+/* --------------------------- busca de pessoas ------------------------- */
+let peopleQuery = '';
+let peopleRequest = 0;
+
+function personRow(person, actions, status = '') {
+  const meta = [person.age + ' anos', person.city, status].filter(Boolean).join(' · ');
+  return `<div class="person-row">${avatarHTML(person)}
+    <div class="person-info"><b>${esc(person.name)}</b><small class="person-meta">${esc(meta)}</small></div>
+    ${actions}</div>`;
+}
+
+function contactLabel(contact) {
+  return contact.kind === 'friend' ? 'Amizade' : 'Pretendente';
+}
+
+function peopleSection(title, rows, empty) {
+  return `<section class="people-section"><h2>${title}</h2>${rows.join('') || `<p>${empty}</p>`}</section>`;
+}
+
+async function loadPeople() {
+  const request = ++peopleRequest;
+  try {
+    const { contacts, results } = await api('/api/contacts?q=' + encodeURIComponent(peopleQuery));
+    if (request !== peopleRequest) return;
+    const byPerson = new Map(contacts.map(c => [c.id, c]));
+    const sections = [];
+    if (peopleQuery) {
+      const rows = results.map(person => {
+        const existing = byPerson.get(person.id);
+        if (existing) {
+          const status = existing.accepted ? 'Confirmado' : existing.sender === state.user.id ? 'Convite enviado' : 'Convite recebido';
+          return personRow(person, '', `${contactLabel(existing)} · ${status}`);
+        }
+        return personRow(person, `<button class="btn btn-outline btn-sm" data-person="${person.id}" data-kind="friend">Adicionar como amigo</button>
+          <button class="btn btn-spark btn-sm" data-person="${person.id}" data-kind="suitor">Adicionar como pretendente</button>`);
+      });
+      sections.push(peopleSection('Resultados da busca', rows, 'Nenhum perfil encontrado. Tente outra parte do nome.'));
+      if (results.length === 25) sections.push('<p>Mostrando até 25 perfis. Refine o nome para encontrar mais pessoas.</p>');
+    }
+    const incoming = [], outgoing = [], accepted = [];
+    for (const c of contacts) {
+      const label = contactLabel(c);
+      if (c.accepted) accepted.push(personRow(c, '', label));
+      else if (c.sender === state.user.id) outgoing.push(personRow(c, '', label + ' · Aguardando resposta'));
+      else incoming.push(personRow(c, `<button class="btn btn-primary btn-sm" data-invite="${c.contactId}" data-response="accept">Aceitar</button>
+        <button class="btn btn-outline btn-sm" data-invite="${c.contactId}" data-response="decline">Recusar</button>`, label));
+    }
+    sections.push(peopleSection('Convites recebidos', incoming, 'Você não tem convites pendentes.'));
+    if (outgoing.length) sections.push(peopleSection('Convites enviados', outgoing));
+    sections.push(peopleSection('Meus contatos', accepted, 'Seus amigos e pretendentes aparecerão aqui depois que o convite for aceito.'));
+    $('#people-directory').innerHTML = sections.join('');
+    $('#people-error').textContent = '';
+  } catch (err) {
+    if (request === peopleRequest) $('#people-error').textContent = err.message;
+  }
+}
+
+$('#people-search').addEventListener('submit', e => {
+  e.preventDefault();
+  peopleQuery = e.target.elements.q.value.trim();
+  loadPeople();
+});
+
+$('#people-directory').addEventListener('click', async e => {
+  const button = e.target.closest('button');
+  if (!button || button.disabled) return;
+  const { person, kind, invite, response } = button.dataset;
+  button.disabled = true;
+  try {
+    const url = person ? '/api/contacts' : `/api/contacts/${invite}/respond`;
+    const body = person ? { userId: Number(person), kind } : { action: response };
+    await api(url, { method: 'POST', body: JSON.stringify(body) });
+    toast(person ? 'Convite enviado.' : response === 'accept' ? 'Contato adicionado.' : 'Convite recusado.');
+  } catch (err) { toast(err.message); }
+  finally { button.disabled = false; await loadPeople(); }
+});
 
 /* ------------------------------ discover ------------------------------ */
 
@@ -648,6 +726,11 @@ function connectSocket() {
 
   s.on('connect', () => {
     if (state.activeMatchId) s.emit('join-match', state.activeMatchId);
+    if ($('#view-people').classList.contains('active')) loadPeople();
+  });
+  s.on('contacts-changed', () => {
+    if ($('#view-people').classList.contains('active')) loadPeople();
+    else toast('Novidade nos seus contatos. Veja em Descobrir → Buscar pessoas.');
   });
   s.on('disconnect', () => {
     clearInterval(state.timers.search);
