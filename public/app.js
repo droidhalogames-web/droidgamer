@@ -632,6 +632,18 @@ const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 let pendingIce = [];
 let mediaGeneration = 0;
 
+function setCallFullscreen(on) {
+  document.body.classList.toggle('call-fullscreen', on);
+  $('#call-expand').classList.toggle('hidden', on);
+  $('#call-minimize').classList.toggle('hidden', !on);
+}
+
+$('#call-expand').addEventListener('click', () => setCallFullscreen(true));
+$('#call-minimize').addEventListener('click', () => setCallFullscreen(false));
+$('#remote-video').addEventListener('click', () => {
+  if (state.rtc.active && !document.body.classList.contains('call-fullscreen')) setCallFullscreen(true);
+});
+
 function forceH264(sdp) {
   const lines = sdp.split(/\r\n|\n/);
   const index = lines.findIndex((line) => line.startsWith('m=video '));
@@ -706,6 +718,7 @@ async function addLocalMedia(pc) {
     track.enabled = true;
     pc.addTrack(track, stream);
   });
+  setCallFullscreen(true);
   return true;
 }
 
@@ -770,6 +783,7 @@ function endCallLocal() {
   $('#local-video').srcObject = null;
   $('#audio-unlock').textContent = '🔊 Áudio';
   $('#audio-unlock').classList.remove('active');
+  setCallFullscreen(false);
   $('#video-stage').classList.add('hidden');
 }
 

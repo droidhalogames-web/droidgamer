@@ -180,8 +180,24 @@ input::placeholder, textarea::placeholder { color: #ada79d; }
 .video-stage video { width: 100%; height: 100%; object-fit: cover; }
 #local-video { position: absolute; inset: auto 8px 8px auto; width: 28%; height: 28%; transform: scaleX(-1); border-radius: 8px; }
 #call-end { position: absolute; top: 8px; left: 8px; }
-#audio-unlock { position: absolute; inset: auto auto 8px 8px; max-width: calc(100% - 130px); }
+#audio-unlock { position: absolute; inset: auto auto 8px 8px; max-width: calc(38% - 8px); }
 #audio-unlock.active { background: var(--raised); border-color: var(--line); color: var(--quiet); }
+#call-expand { position: absolute; inset: 8px 8px auto auto; }
+#call-minimize { position: absolute; inset: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) auto auto; }
+
+body.call-fullscreen .video-stage {
+  position: fixed; inset: 0; z-index: 150; width: 100%; height: 100dvh;
+  border: 0; border-radius: 0; aspect-ratio: auto; background: #000;
+}
+body.call-fullscreen .video-stage #remote-video { object-fit: cover; }
+body.call-fullscreen .video-stage #local-video {
+  width: min(30vw, 220px); height: auto; aspect-ratio: 4/3;
+  inset: auto calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) auto;
+  border: 2px solid #ffffff80;
+}
+body.call-fullscreen #call-end { inset: calc(12px + env(safe-area-inset-top)) auto auto calc(12px + env(safe-area-inset-left)); }
+body.call-fullscreen #audio-unlock { inset: auto auto calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); max-width: calc(100% - 180px); }
+body.call-fullscreen #call-expand { display: none; }
 .random-chat, .messages { width: 100%; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
 .random-chat { min-height: 220px; max-height: 360px; }
 .bubble { flex: none; max-width: 82%; padding: 9px 14px; overflow-wrap: anywhere; font-size: .94rem; }
