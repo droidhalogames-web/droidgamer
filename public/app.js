@@ -11,7 +11,7 @@ const state = {
   matches: [],
   activeMatchId: null,
   random: { roomId: null, partner: null, endsAt: 0, searchStart: 0, sparkSent: false },
-  rtc: { pc: null, stream: null, active: false },
+  rtc: { pc: null, stream: null, remoteStream: null, active: false },
   timers: { search: null, connection: null, typing: null },
 };
 
@@ -632,6 +632,16 @@ const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 let pendingIce = [];
 let mediaGeneration = 0;
 
+function playRemoteAudio() {
+  const audio = $('#remote-audio');
+  audio.volume = 1;
+  const play = audio.play();
+  if (play && typeof play.then === 'function') {
+    play.then(() => $('#audio-unlock').classList.add('hidden'))
+      .catch(() => $('#audio-unlock').classList.remove('hidden'));
+  }
+}
+
 async function openCamera() {
   const generation = mediaGeneration;
   state.rtc.active = true;
@@ -641,15 +651,34 @@ async function openCamera() {
     return null;
   }
   state.rtc.stream = stream;
+  state.rtc.remoteStream = new MediaStream();
   $('#local-video').srcObject = stream;
+  $('#remote-video').srcObject = state.rtc.remoteStream;
+  $('#remote-audio').srcObject = null;
   const pc = new RTCPeerConnection(rtcConfig);
   state.rtc.pc = pc;
-  stream.getTracks().forEach(track => pc.addTrack(track, stream));
-  pc.ontrack = event => { $('#remote-video').srcObject = event.streams[0]; };
+  stream.getTracks().forEach(track => {
+    track.enabled = true;
+    pc.addTrack(track, stream);
+  });
+  pc.ontrack = event => {
+    const remote = state.rtc.remoteStream || new MediaStream();
+    state.rtc.remoteStream = remote;
+    if (!remote.getTracks().includes(event.track)) remote.addTrack(event.track);
+    event.track.enabled = true;
+    const video = $('#remote-video');
+    if (video.srcObject !== remote) video.srcObject = remote;
+    video.play().catch(() => {});
+    const audio = $('#remote-audio');
+    const audioOnly = new MediaStream(remote.getAudioTracks());
+    if (audio.srcObject !== audioOnly) audio.srcObject = audioOnly;
+    playRemoteAudio();
+  };
   pc.onicecandidate = event => {
     if (event.candidate) state.socket.emit('rtc:signal', { type: 'ice', candidate: event.candidate });
   };
   $('#video-stage').classList.remove('hidden');
+  $('#audio-unlock').classList.add('hidden');
   return pc;
 }
 
@@ -701,11 +730,16 @@ function endCallLocal() {
   pendingIce = [];
   try { state.rtc.pc?.close(); } catch { /* ignore */ }
   state.rtc.stream?.getTracks().forEach((t) => t.stop());
-  state.rtc.pc = null; state.rtc.stream = null; state.rtc.active = false;
+  state.rtc.pc = null; state.rtc.stream = null; state.rtc.remoteStream = null; state.rtc.active = false;
   $('#remote-video').srcObject = null;
+  $('#remote-audio').srcObject = null;
+  $('#remote-audio').pause();
   $('#local-video').srcObject = null;
+  $('#audio-unlock').classList.add('hidden');
   $('#video-stage').classList.add('hidden');
 }
+
+$('#audio-unlock').addEventListener('click', playRemoteAudio);
 
 /* ------------------------------- socket ------------------------------- */
 

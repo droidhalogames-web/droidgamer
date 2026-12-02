@@ -225,8 +225,10 @@
                 <div class="connection-timer" id="connection-timer">08:00</div>
               </div>
               <div id="video-stage" class="video-stage hidden">
-                <video id="remote-video" autoplay playsinline></video>
+                <video id="remote-video" autoplay playsinline muted></video>
+                <audio id="remote-audio" autoplay></audio>
                 <video id="local-video" autoplay playsinline muted></video>
+                <button id="audio-unlock" class="btn btn-primary btn-sm hidden">Ativar áudio da chamada</button>
                 <button id="call-end" class="btn btn-danger btn-sm">Encerrar vídeo</button>
               </div>
               <div class="random-chat" id="random-chat"></div>
