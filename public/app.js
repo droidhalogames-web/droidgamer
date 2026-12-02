@@ -634,33 +634,23 @@ let mediaGeneration = 0;
 
 function playRemoteAudio() {
   const audio = $('#remote-audio');
+  const button = $('#audio-unlock');
+  audio.muted = false;
   audio.volume = 1;
   const play = audio.play();
   if (play && typeof play.then === 'function') {
-    play.then(() => $('#audio-unlock').classList.add('hidden'))
-      .catch(() => $('#audio-unlock').classList.remove('hidden'));
+    play.then(() => { button.textContent = '🔊 Áudio ativo'; button.classList.add('active'); })
+      .catch(() => { button.textContent = '🔊 Toque para ouvir'; button.classList.remove('active'); });
   }
 }
 
-async function openCamera() {
-  const generation = mediaGeneration;
-  state.rtc.active = true;
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-  if (generation !== mediaGeneration) {
-    stream.getTracks().forEach(track => track.stop());
-    return null;
-  }
-  state.rtc.stream = stream;
-  state.rtc.remoteStream = new MediaStream();
-  $('#local-video').srcObject = stream;
-  $('#remote-video').srcObject = state.rtc.remoteStream;
-  $('#remote-audio').srcObject = null;
+function createPeer() {
   const pc = new RTCPeerConnection(rtcConfig);
   state.rtc.pc = pc;
-  stream.getTracks().forEach(track => {
-    track.enabled = true;
-    pc.addTrack(track, stream);
-  });
+  state.rtc.remoteStream = new MediaStream();
+  state.rtc.active = true;
+  $('#remote-video').srcObject = state.rtc.remoteStream;
+  $('#remote-audio').srcObject = null;
   pc.ontrack = event => {
     const remote = state.rtc.remoteStream || new MediaStream();
     state.rtc.remoteStream = remote;
@@ -678,15 +668,30 @@ async function openCamera() {
     if (event.candidate) state.socket.emit('rtc:signal', { type: 'ice', candidate: event.candidate });
   };
   $('#video-stage').classList.remove('hidden');
-  $('#audio-unlock').classList.add('hidden');
   return pc;
+}
+
+async function addLocalMedia(pc) {
+  const generation = mediaGeneration;
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  if (generation !== mediaGeneration) {
+    stream.getTracks().forEach(track => track.stop());
+    return false;
+  }
+  state.rtc.stream = stream;
+  $('#local-video').srcObject = stream;
+  stream.getTracks().forEach(track => {
+    track.enabled = true;
+    pc.addTrack(track, stream);
+  });
+  return true;
 }
 
 async function startCall() {
   if (state.rtc.active || !state.random.roomId) return;
   try {
-    const pc = await openCamera();
-    if (!pc) return;
+    const pc = createPeer();
+    if (!await addLocalMedia(pc)) return;
     await pc.setLocalDescription(await pc.createOffer());
     state.socket.emit('rtc:signal', { type: 'offer', sdp: pc.localDescription });
     toast('Convite de vídeo enviado.');
@@ -709,15 +714,17 @@ async function onRtcSignal(data) {
         endCallLocal();
         return;
       }
-      pc = await openCamera();
+      pc = createPeer();
+      await pc.setRemoteDescription(data.sdp);
+      for (const candidate of pendingIce.splice(0)) await pc.addIceCandidate(candidate);
+      if (!await addLocalMedia(pc)) return;
+      await pc.setLocalDescription(await pc.createAnswer());
+      state.socket.emit('rtc:signal', { type: 'answer', sdp: pc.localDescription });
+      return;
     }
     if (!pc) return;
     await pc.setRemoteDescription(data.sdp);
     for (const candidate of pendingIce.splice(0)) await pc.addIceCandidate(candidate);
-    if (data.type === 'offer') {
-      await pc.setLocalDescription(await pc.createAnswer());
-      state.socket.emit('rtc:signal', { type: 'answer', sdp: pc.localDescription });
-    }
   } catch (err) {
     endCallLocal();
     state.socket.emit('rtc:signal', { type: 'end' });
@@ -735,7 +742,8 @@ function endCallLocal() {
   $('#remote-audio').srcObject = null;
   $('#remote-audio').pause();
   $('#local-video').srcObject = null;
-  $('#audio-unlock').classList.add('hidden');
+  $('#audio-unlock').textContent = '🔊 Áudio';
+  $('#audio-unlock').classList.remove('active');
   $('#video-stage').classList.add('hidden');
 }
 

@@ -181,6 +181,7 @@ input::placeholder, textarea::placeholder { color: #ada79d; }
 #local-video { position: absolute; inset: auto 8px 8px auto; width: 28%; height: 28%; transform: scaleX(-1); border-radius: 8px; }
 #call-end { position: absolute; top: 8px; left: 8px; }
 #audio-unlock { position: absolute; inset: auto auto 8px 8px; max-width: calc(100% - 130px); }
+#audio-unlock.active { background: var(--raised); border-color: var(--line); color: var(--quiet); }
 .random-chat, .messages { width: 100%; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
 .random-chat { min-height: 220px; max-height: 360px; }
 .bubble { flex: none; max-width: 82%; padding: 9px 14px; overflow-wrap: anywhere; font-size: .94rem; }
