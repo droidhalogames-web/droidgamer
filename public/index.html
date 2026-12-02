@@ -132,6 +132,9 @@
       <button class="topbar-search" data-view="people" title="Buscar pessoa pelo nome" aria-label="Buscar pessoa pelo nome">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
       </button>
+      <button class="topbar-search" data-view="friends" title="Meus amigos" aria-label="Meus amigos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>
+      </button>
       <button id="topbar-avatar" class="topbar-avatar" title="Meu perfil"></button>
     </header>
 
@@ -183,6 +186,14 @@
         </form>
         <p class="form-error" id="people-error" role="alert"></p>
         <div id="people-directory" aria-live="polite"></div>
+      </section>
+
+      <section class="view" id="view-friends">
+        <div class="view-head">
+          <div><span class="eyebrow">Contatos / Amizades</span><h1>Meus amigos</h1><p>As pessoas que aceitaram seu convite de amizade.</p></div>
+          <button class="btn btn-outline btn-sm" data-view="people">Buscar pessoas</button>
+        </div>
+        <div id="friends-directory" aria-live="polite"></div>
       </section>
 
       <!-- CONEXÃO ALEATÓRIA -->

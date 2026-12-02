@@ -145,6 +145,7 @@ function switchView(view) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
   $$('.nav-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === (view === 'people' ? 'discover' : view)));
   if (view === 'people') loadPeople();
+  if (view === 'friends') loadFriends();
   if (view === 'matches') { loadMatches(); }
   if (view === 'profile') { fillProfileForm(); }
 }
@@ -194,22 +195,33 @@ async function loadPeople() {
       sections.push(peopleSection('Resultados da busca', rows, 'Nenhum perfil encontrado. Tente outra parte do nome.'));
       if (results.length === 25) sections.push('<p>Mostrando até 25 perfis. Refine o nome para encontrar mais pessoas.</p>');
     }
-    const incoming = [], outgoing = [], accepted = [];
+    const incoming = [], outgoing = [], friends = [], suitors = [];
     for (const c of contacts) {
       const label = contactLabel(c);
-      if (c.accepted) accepted.push(personRow(c, '', label));
+      if (c.accepted) (c.kind === 'friend' ? friends : suitors).push(personRow(c, '', label));
       else if (c.sender === state.user.id) outgoing.push(personRow(c, '', label + ' · Aguardando resposta'));
       else incoming.push(personRow(c, `<button class="btn btn-primary btn-sm" data-invite="${c.contactId}" data-response="accept">Aceitar</button>
         <button class="btn btn-outline btn-sm" data-invite="${c.contactId}" data-response="decline">Recusar</button>`, label));
     }
     sections.push(peopleSection('Convites recebidos', incoming, 'Você não tem convites pendentes.'));
     if (outgoing.length) sections.push(peopleSection('Convites enviados', outgoing));
-    sections.push(peopleSection('Meus contatos', accepted, 'Seus amigos e pretendentes aparecerão aqui depois que o convite for aceito.'));
+    sections.push(peopleSection('Amigos adicionados', friends, 'Nenhum amigo ainda. Envie um convite e aguarde a aceitação.'));
+    sections.push(peopleSection('Pretendentes conectados', suitors, 'Nenhum pretendente confirmado ainda.'));
     $('#people-directory').innerHTML = sections.join('');
     $('#people-error').textContent = '';
   } catch (err) {
     if (request === peopleRequest) $('#people-error').textContent = err.message;
   }
+}
+
+async function loadFriends() {
+  try {
+    const { contacts } = await api('/api/contacts');
+    const friends = contacts.filter(c => c.accepted && c.kind === 'friend');
+    $('#friends-directory').innerHTML = peopleSection('Sua lista de amigos',
+      friends.map(c => personRow(c, '', 'Amizade · Confirmado')),
+      'Você ainda não tem amigos adicionados. Use a busca por nome para enviar um convite.');
+  } catch (err) { toast(err.message); }
 }
 
 $('#people-search').addEventListener('submit', e => {
@@ -802,7 +814,8 @@ function connectSocket() {
   });
   s.on('contacts-changed', () => {
     if ($('#view-people').classList.contains('active')) loadPeople();
-    else toast('Novidade nos seus contatos. Veja em Descobrir → Buscar pessoas.');
+    if ($('#view-friends').classList.contains('active')) loadFriends();
+    else if (!$('#view-people').classList.contains('active')) toast('Novidade nos seus contatos. Veja a busca de pessoas ou seus amigos.');
   });
   s.on('disconnect', () => {
     clearInterval(state.timers.search);

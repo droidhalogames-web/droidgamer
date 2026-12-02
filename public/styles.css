@@ -258,7 +258,7 @@ body.call-fullscreen #call-expand { display: none; }
 @media (max-width: 450px) {
   .topbar { gap: 8px; padding-inline: 12px; }
   .topbar .logo { font-size: 1.25rem; }
-  .topbar-status { font-size: .7rem; }
+  .topbar-status { display: none; }
   .topbar-search { width: 34px; height: 34px; }
   .landing-header { gap: 14px; }
   .header-guide { font-size: .75rem; }
