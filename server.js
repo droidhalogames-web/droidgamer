@@ -373,7 +373,6 @@ app.get('/api/discover', auth, (req, res) => {
   const rows = db.prepare(`
     SELECT u.* FROM users u
     WHERE u.id != ?
-      AND u.email != 'bot@conecta.local'
       AND u.id NOT IN (SELECT to_id FROM swipes WHERE from_id = ?)
     ORDER BY RANDOM() LIMIT 24
   `).all(req.user.id, req.user.id);
@@ -390,9 +389,9 @@ app.get('/api/contacts', auth, (req, res) => {
   const query = clean(req.query.q, 40);
   const results = query ? db.prepare(`
     SELECT id, name, age, city FROM users
-    WHERE id != ? AND id != ? AND instr(search_name(name), search_name(?)) > 0
+    WHERE id != ? AND instr(search_name(name), search_name(?)) > 0
     ORDER BY search_name(name) = search_name(?) DESC, search_name(name), id LIMIT 25
-  `).all(me, BOT_USER.id, query, query) : [];
+  `).all(me, query, query) : [];
   res.json({ contacts, results });
 });
 
@@ -405,7 +404,7 @@ app.post('/api/contacts', auth, (req, res) => {
   if (!Number.isSafeInteger(userId) || userId === req.user.id || !['friend', 'suitor'].includes(kind)) {
     return res.status(400).json({ error: 'Escolha um perfil e um tipo de convite.' });
   }
-  if (userId === BOT_USER.id || !db.prepare('SELECT id FROM users WHERE id = ?').get(userId)) {
+  if (!db.prepare('SELECT id FROM users WHERE id = ?').get(userId)) {
     return res.status(404).json({ error: 'Perfil não encontrado.' });
   }
   const added = db.prepare('INSERT OR IGNORE INTO contacts(sender,recipient,kind) VALUES (?,?,?)')
@@ -524,35 +523,6 @@ function cleanPhoto(v) {
   return '';
 }
 
-/* ----------------------- perfil de teste (bot) ------------------------- */
-
-const BOT_EMAIL = 'bot@conecta.local';
-function ensureBot() {
-  let bot = db.prepare('SELECT * FROM users WHERE email = ?').get(BOT_EMAIL);
-  if (!bot) {
-    const salt = crypto.randomBytes(16).toString('hex');
-    const info = db.prepare(`
-      INSERT INTO users (email, name, password_hash, salt, age, gender, looking_for, city, bio, interests, photo)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')
-    `).run(
-      BOT_EMAIL, 'Luna (demo)', hashPassword(crypto.randomBytes(16).toString('hex'), salt), salt,
-      25, 'mulher', 'todos', 'São Paulo',
-      'Sou um perfil de teste criado para você experimentar a Conexão Aleatória sozinho(a).',
-      JSON.stringify(['demo', 'bate-papo'])
-    );
-    bot = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
-  }
-  return bot;
-}
-const BOT_USER = ensureBot();
-const BOT_REPLIES = [
-  'Oi! Que legal que você apareceu por aqui 💜 Como foi seu dia?',
-  'Eu sempre gostei de conversas sem filtro. Qual é o seu hobby favorito?',
-  'Hmm, interessante! Me conta mais 😄',
-  'Se pudesse viajar para qualquer lugar agora, para onde você iria?',
-  'Adorei conversar com você. Quer virar match? 💞',
-];
-
 /* --------------------------- sockets / realtime ------------------------ */
 
 const onlineUsers = new Set(); // ids with at least one socket
@@ -623,67 +593,6 @@ function tryMatchRandom() {
       return;
     }
   }
-  // Se não há ninguém na fila, conecta a um perfil de teste para demonstrar a função.
-  const now = Date.now();
-  for (const entry of randomQueue.values()) {
-    if (now - entry.since > 10_000 && io.sockets.sockets.get(entry.socketId)) {
-      startBotRoom(entry);
-      return;
-    }
-  }
-}
-
-function startBotRoom(entry) {
-  randomQueue.delete(entry.socketId);
-  const roomId = crypto.randomBytes(5).toString('hex');
-  const duration = 8 * 60;
-  const members = [
-    { socketId: entry.socketId, userId: entry.userId, anonymous: false },
-    { socketId: 'bot:' + roomId, userId: BOT_USER.id, bot: true, anonymous: false },
-  ];
-  const room = {
-    id: roomId, users: members, spark: new Set(), bot: true,
-    endsAt: Date.now() + duration * 1000, timer: null, botTimers: [],
-  };
-  randomRooms.set(roomId, room);
-  const socket = io.sockets.sockets.get(entry.socketId);
-  if (!socket) { randomRooms.delete(roomId); return; }
-  socket.join('random:' + roomId);
-  roomBySocket.set(entry.socketId, roomId);
-  socket.emit('random:found', {
-    roomId,
-    duration,
-    partner: {
-      alias: 'Luna (demo)', name: 'Luna (demo)', age: BOT_USER.age,
-      city: BOT_USER.city, photo: '', anonymous: false, isBot: true,
-    },
-  });
-  room.timer = setInterval(() => {
-    const left = Math.max(0, Math.ceil((room.endsAt - Date.now()) / 1000));
-    io.to('random:' + roomId).emit('random:tick', left);
-    if (left <= 0) endRandomRoom(roomId, 'timeout');
-  }, 1000);
-  room.botTimers.push(setTimeout(() => {
-    if (randomRooms.get(roomId) !== room) return;
-    socket.emit('random:typing', true);
-    room.botTimers.push(setTimeout(() => {
-      if (randomRooms.get(roomId) !== room) return;
-      socket.emit('random:typing', false);
-      socket.emit('random:message', { text: BOT_REPLIES[0], at: Date.now() });
-    }, 900));
-  }, 1400));
-}
-
-function botReply(room, roomId) {
-  const socket = io.sockets.sockets.get(room.users[0].socketId);
-  if (!socket || randomRooms.get(roomId) !== room) return;
-  const text = BOT_REPLIES[Math.floor(Math.random() * BOT_REPLIES.length)];
-  socket.emit('random:typing', true);
-  room.botTimers.push(setTimeout(() => {
-    if (randomRooms.get(roomId) !== room) return;
-    socket.emit('random:typing', false);
-    socket.emit('random:message', { text, at: Date.now() });
-  }, 900 + Math.random() * 700));
 }
 
 function completeRandomMatch(room, roomId) {
@@ -695,7 +604,6 @@ function completeRandomMatch(room, roomId) {
   }
   io.to('random:' + roomId).emit('random:matched', { matchId: match.id });
   clearInterval(room.timer);
-  (room.botTimers || []).forEach(clearTimeout);
   randomRooms.delete(roomId);
   room.users.forEach((m) => roomBySocket.delete(m.socketId));
   notifyNewMatch(match.id, ids[0], ids[1]);
@@ -750,7 +658,6 @@ function endRandomRoom(roomId, reason) {
   const room = randomRooms.get(roomId);
   if (!room) return;
   clearInterval(room.timer);
-  (room.botTimers || []).forEach(clearTimeout);
   io.to('random:' + roomId).emit('random:ended', { reason });
   room.users.forEach((m) => {
     roomBySocket.delete(m.socketId);
@@ -864,7 +771,6 @@ io.on('connection', (socket) => {
     const text = clean(payload?.text, 1000);
     if (!text) return;
     socket.to('random:' + roomId).emit('random:message', { text, at: Date.now() });
-    if (room.bot) botReply(room, roomId);
   });
 
   socket.on('random:typing', (isTyping) => {
@@ -879,15 +785,6 @@ io.on('connection', (socket) => {
     if (!room) return;
     room.spark.add(socket.id);
     socket.to('random:' + roomId).emit('random:spark', { by: 'other' });
-    if (room.bot && room.spark.size === 1) {
-      room.botTimers.push(setTimeout(() => {
-        if (randomRooms.get(roomId) !== room) return;
-        socket.emit('random:spark', { by: 'other' });
-        room.spark.add('bot:' + roomId);
-        completeRandomMatch(room, roomId);
-      }, 1300));
-      return;
-    }
     if (room.spark.size >= 2) completeRandomMatch(room, roomId);
   });
 

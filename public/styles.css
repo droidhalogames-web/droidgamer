@@ -97,6 +97,7 @@ input::placeholder, textarea::placeholder { color: #ada79d; }
 .form-error { color: #ffada6; font-size: .82rem; }
 .form-error:empty { display: none; }
 .form-note, label small, .side-hint, .demo-hint { font-size: .8rem; color: var(--quiet); font-weight: 400; }
+.demo-hint { max-width: 45ch; }
 
 /* Member navigation */
 .app { display: grid; grid-template-columns: 190px minmax(0,1fr); grid-template-rows: 68px 1fr; min-height: 100dvh; }
@@ -244,5 +245,5 @@ input::placeholder, textarea::placeholder { color: #ada79d; }
   .form-row { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

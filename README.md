@@ -7,13 +7,13 @@ Um site de relacionamento completo (estilo Tinder) com uma função exclusiva: *
 - **Descobrir**: cards com swipe (arrastar ou botões), curtir, passar e super like; match quando as duas pessoas curtem.
 - **⚡ Conexão Aleatória (a função única)**:
   - ligação automática com qualquer pessoa online na fila;
-  - filtros de gênero e idade, com ampliação automática da busca após 30s;
+  - filtros de gênero e idade;
   - identidade escondida (modo anônimo) até as duas pessoas decidirem;
   - bate-papo em tempo real, indicador de "digitando" e timer de 8 minutos;
   - **chamada de voz/vídeo** via WebRTC dentro da conexão;
   - botão **Dar match**: se os dois clicarem, viram match permanente;
   - pular para a próxima pessoa ou sair quando quiser;
-  - **se não houver ninguém na fila**, após 10 segundos o sistema conecta você a um perfil de teste ("Luna demo") que conversa automaticamente — assim dá para testar sozinho(a). Para conexões reais, abra duas contas em dispositivos diferentes.
+  - a conexão aleatória é apenas entre pessoas reais. Se não houver ninguém na fila, a busca continua até que outra pessoa entre.
 - **Conversas**: chat em tempo real com seus matches, status online e notificações.
 - **Perfil**: foto (upload com redimensionamento ou URL), bio, interesses e preferências.
 - **Segurança básica**: senha com scrypt + salt, sessão em cookie HttpOnly, limites de tamanho, SQL parametrizado e rate limit nas rotas de login/cadastro.
