@@ -428,6 +428,22 @@ app.post('/api/contacts/:id/respond', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/contacts/:id/chat', auth, (req, res) => {
+  const id = Number(req.params.id);
+  const contact = db.prepare(`
+    SELECT * FROM contacts WHERE id = ? AND accepted = 1 AND (sender = ? OR recipient = ?)
+  `).get(id, req.user.id, req.user.id);
+  if (!contact) return res.status(404).json({ error: 'Contato não encontrado.' });
+  const pair = [contact.sender, contact.recipient].sort((a, b) => a - b);
+  let match = db.prepare('SELECT id FROM matches WHERE user1 = ? AND user2 = ?').get(pair[0], pair[1]);
+  if (!match) {
+    const info = db.prepare("INSERT INTO matches (user1, user2, origin) VALUES (?, ?, 'contact')").run(pair[0], pair[1]);
+    match = { id: info.lastInsertRowid };
+    notifyNewMatch(match.id, pair[0], pair[1]);
+  }
+  res.json({ matchId: match.id });
+});
+
 app.post('/api/swipe', auth, (req, res) => {
   const toId = Number(req.body.userId);
   const direction = ['like', 'pass', 'super'].includes(req.body.direction) ? req.body.direction : null;
@@ -531,6 +547,7 @@ const socketUser = new Map(); // socketId -> userId
 const randomQueue = new Map(); // socketId -> { userId, filters, since, searching }
 const randomRooms = new Map(); // roomId -> { users: [{socketId,userId}], timer, spark:Set, startedAt }
 const roomBySocket = new Map(); // socketId -> roomId
+const pendingFriendCalls = new Map(); // callId -> { callerId, targetId, callerSocket, targetSocket }
 
 function socketSession(socket) {
   const raw = socket.handshake.headers.cookie || '';
@@ -654,6 +671,47 @@ function startRandomRoom(a, b) {
   }, 1000);
 }
 
+function startFriendRoom(call) {
+  const roomId = crypto.randomBytes(5).toString('hex');
+  const members = [
+    { socketId: call.callerSocket, userId: call.callerId, anonymous: false },
+    { socketId: call.targetSocket, userId: call.targetId, anonymous: false },
+  ];
+  const room = { id: roomId, users: members, spark: new Set(), endsAt: Date.now() + 8 * 60 * 1000, timer: null };
+  randomRooms.set(roomId, room);
+  members.forEach((m) => {
+    const socket = io.sockets.sockets.get(m.socketId);
+    if (!socket) return;
+    socket.join('random:' + roomId);
+    roomBySocket.set(m.socketId, roomId);
+  });
+  members.forEach((m) => {
+    const socket = io.sockets.sockets.get(m.socketId);
+    if (!socket || roomBySocket.get(m.socketId) !== roomId) return;
+    const other = members.find((x) => x.socketId !== m.socketId);
+    const otherUser = db.prepare('SELECT * FROM users WHERE id = ?').get(other.userId);
+    socket.emit('random:found', {
+      roomId,
+      duration: 480,
+      friendCall: true,
+      initiator: m.userId === call.callerId,
+      partner: {
+        alias: otherUser?.name || 'Amigo(a)',
+        name: otherUser?.name || 'Amigo(a)',
+        age: otherUser?.age || null,
+        city: otherUser?.city || '',
+        photo: otherUser?.photo || '',
+        anonymous: false,
+      },
+    });
+  });
+  room.timer = setInterval(() => {
+    const left = Math.max(0, Math.ceil((room.endsAt - Date.now()) / 1000));
+    io.to('random:' + roomId).emit('random:tick', left);
+    if (left <= 0) endRandomRoom(roomId, 'timeout');
+  }, 1000);
+}
+
 function endRandomRoom(roomId, reason) {
   const room = randomRooms.get(roomId);
   if (!room) return;
@@ -693,6 +751,12 @@ io.on('connection', (socket) => {
       onlineUsers.delete(userId);
     }
     socketUser.delete(socket.id);
+    for (const [id, call] of pendingFriendCalls) {
+      if (call.callerSocket !== socket.id && call.targetSocket !== socket.id) continue;
+      pendingFriendCalls.delete(id);
+      const other = call.callerSocket === socket.id ? call.targetSocket : call.callerSocket;
+      io.to(other).emit('friend:call-error', 'A outra pessoa saiu antes de responder.');
+    }
     randomQueue.delete(socket.id);
     const roomId = roomBySocket.get(socket.id);
     if (roomId) {
@@ -711,6 +775,30 @@ io.on('connection', (socket) => {
     const match = db.prepare('SELECT * FROM matches WHERE id = ? AND (user1 = ? OR user2 = ?)').get(id, userId, userId);
     if (!match) return;
     socket.join('match:' + id);
+  });
+
+  socket.on('friend:call', ({ userId: target } = {}) => {
+    const targetId = Number(target);
+    if (!Number.isSafeInteger(targetId) || targetId === userId) return;
+    const contact = db.prepare(`
+      SELECT id FROM contacts WHERE accepted = 1
+        AND ((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?))
+    `).get(userId, targetId, targetId, userId);
+    if (!contact) return socket.emit('friend:call-error', 'Você precisa ser amigo(a) dessa pessoa para ligar.');
+    const targets = [...(socketsByUser.get(targetId) || [])];
+    if (!targets.length) return socket.emit('friend:call-error', 'Essa pessoa não está online agora.');
+    const callId = crypto.randomBytes(5).toString('hex');
+    pendingFriendCalls.set(callId, { callerId: userId, targetId, callerSocket: socket.id, targetSocket: targets[0] });
+    io.to(targets[0]).emit('friend:incoming', { callId, from: user.name, fromId: userId });
+    setTimeout(() => pendingFriendCalls.delete(callId), 60_000);
+  });
+
+  socket.on('friend:call-answer', ({ callId, accept } = {}) => {
+    const call = pendingFriendCalls.get(callId);
+    if (!call || call.targetSocket !== socket.id) return;
+    pendingFriendCalls.delete(callId);
+    if (!accept) return io.to(call.callerSocket).emit('friend:call-declined');
+    startFriendRoom(call);
   });
 
   socket.on('chat-message', (payload) => {

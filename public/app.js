@@ -10,7 +10,7 @@ const state = {
   cardIndex: 0,
   matches: [],
   activeMatchId: null,
-  random: { roomId: null, partner: null, endsAt: 0, searchStart: 0, sparkSent: false },
+  random: { roomId: null, partner: null, endsAt: 0, searchStart: 0, sparkSent: false, friendCall: false },
   rtc: { pc: null, stream: null, remoteStream: null, active: false },
   timers: { search: null, connection: null, typing: null },
 };
@@ -171,6 +171,11 @@ function contactLabel(contact) {
   return contact.kind === 'friend' ? 'Amizade' : 'Pretendente';
 }
 
+function contactActions(contact) {
+  return `<button class="btn btn-outline btn-sm" data-chat="${contact.contactId}">💬 Mensagem</button>
+    <button class="btn btn-spark btn-sm" data-call="${contact.id}">🎥 Ligar</button>`;
+}
+
 function peopleSection(title, rows, empty) {
   return `<section class="people-section"><h2>${title}</h2>${rows.join('') || `<p>${empty}</p>`}</section>`;
 }
@@ -198,7 +203,7 @@ async function loadPeople() {
     const incoming = [], outgoing = [], friends = [], suitors = [];
     for (const c of contacts) {
       const label = contactLabel(c);
-      if (c.accepted) (c.kind === 'friend' ? friends : suitors).push(personRow(c, '', label));
+      if (c.accepted) (c.kind === 'friend' ? friends : suitors).push(personRow(c, contactActions(c), label));
       else if (c.sender === state.user.id) outgoing.push(personRow(c, '', label + ' · Aguardando resposta'));
       else incoming.push(personRow(c, `<button class="btn btn-primary btn-sm" data-invite="${c.contactId}" data-response="accept">Aceitar</button>
         <button class="btn btn-outline btn-sm" data-invite="${c.contactId}" data-response="decline">Recusar</button>`, label));
@@ -219,10 +224,34 @@ async function loadFriends() {
     const { contacts } = await api('/api/contacts');
     const friends = contacts.filter(c => c.accepted && c.kind === 'friend');
     $('#friends-directory').innerHTML = peopleSection('Sua lista de amigos',
-      friends.map(c => personRow(c, '', 'Amizade · Confirmado')),
+      friends.map(c => personRow(c, contactActions(c), 'Amizade · Confirmado')),
       'Você ainda não tem amigos adicionados. Use a busca por nome para enviar um convite.');
   } catch (err) { toast(err.message); }
 }
+
+async function handleContactAction(e) {
+  const button = e.target.closest('button');
+  if (!button || button.disabled) return;
+  const { chat, call } = button.dataset;
+  if (!chat && !call) return;
+  button.disabled = true;
+  try {
+    if (chat) {
+      const { matchId } = await api(`/api/contacts/${chat}/chat`, { method: 'POST' });
+      await loadMatches();
+      switchView('matches');
+      await openMatch(matchId);
+      toast('Conversa aberta.');
+    }
+    if (call) {
+      state.socket?.emit('friend:call', { userId: Number(call) });
+      toast('Chamando...');
+    }
+  } catch (err) { toast(err.message); }
+  finally { button.disabled = false; }
+}
+$('#friends-directory').addEventListener('click', handleContactAction);
+$('#people-directory').addEventListener('click', handleContactAction);
 
 $('#people-search').addEventListener('submit', e => {
   e.preventDefault();
@@ -234,6 +263,7 @@ $('#people-directory').addEventListener('click', async e => {
   const button = e.target.closest('button');
   if (!button || button.disabled) return;
   const { person, kind, invite, response } = button.dataset;
+  if (!person && !invite) return;
   button.disabled = true;
   try {
     const url = person ? '/api/contacts' : `/api/contacts/${invite}/respond`;
@@ -546,6 +576,7 @@ function onRandomFound(data) {
   state.random.partner = data.partner;
   state.random.endsAt = Date.now() + data.duration * 1000;
   state.random.sparkSent = false;
+  state.random.friendCall = !!data.friendCall;
   const p = data.partner;
   $('#random-partner-avatar').textContent = (p.anonymous ? '?' : (p.name || '?').charAt(0)).toUpperCase();
   $('#random-partner-name').textContent = p.anonymous ? p.alias : p.name;
@@ -562,6 +593,7 @@ function onRandomFound(data) {
     $('#connection-timer').textContent = clock(left);
   }, 500);
   toast('⚡ Ligação conectada!');
+  if (state.random.friendCall && data.initiator) startCall();
 }
 
 function onRandomEnded(reason) {
@@ -569,6 +601,7 @@ function onRandomEnded(reason) {
   clearInterval(state.timers.search);
   endCallLocal();
   state.random.roomId = null;
+  state.random.friendCall = false;
   showRandomPanel('idle');
   const msg = {
     skip: 'Você pulou para a próxima conexão.',
@@ -758,7 +791,7 @@ async function onRtcSignal(data) {
       return;
     }
     if (data.type === 'offer') {
-      if (state.rtc.active || !confirm('Aceitar a chamada com câmera e microfone?')) {
+      if (state.rtc.active || (!state.random.friendCall && !confirm('Aceitar a chamada com câmera e microfone?'))) {
         state.socket.emit('rtc:signal', { type: 'end' });
         endCallLocal();
         return;
@@ -849,7 +882,17 @@ function connectSocket() {
   });
 
   s.on('random:queued', onRandomQueued);
-  s.on('random:found', onRandomFound);
+  s.on('friend:calling', () => toast('Chamando seu amigo...'));
+  s.on('friend:incoming', ({ callId, from }) => {
+    const accepted = confirm(`${from} quer fazer uma chamada de vídeo com você. Aceitar?`);
+    s.emit('friend:call-answer', { callId, accept: accepted });
+  });
+  s.on('friend:call-declined', () => toast('A pessoa não aceitou a chamada.'));
+  s.on('friend:call-error', (message) => toast(message));
+  s.on('random:found', (data) => {
+    if (!$('#view-random').classList.contains('active')) switchView('random');
+    onRandomFound(data);
+  });
   s.on('random:tick', (left) => { $('#connection-timer').textContent = clock(left); });
   s.on('random:ended', ({ reason }) => onRandomEnded(reason));
   s.on('random:stopped', () => { clearInterval(state.timers.search); showRandomPanel('idle'); });
