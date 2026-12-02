@@ -418,6 +418,16 @@ app.post('/api/contacts', auth, (req, res) => {
   res.status(201).json({ ok: true });
 });
 
+app.get('/api/contacts/:id/profile', auth, (req, res) => {
+  const me = req.user.id;
+  const user = db.prepare(`
+    SELECT u.* FROM contacts c JOIN users u ON u.id = CASE WHEN c.sender = ? THEN c.recipient ELSE c.sender END
+    WHERE c.id = ? AND c.accepted = 1 AND (c.sender = ? OR c.recipient = ?)
+  `).get(me, Number(req.params.id), me, me);
+  if (!user) return res.status(404).json({ error: 'Perfil não encontrado.' });
+  res.json({ user: publicUser(user, req.user.id) });
+});
+
 app.post('/api/contacts/:id/respond', auth, (req, res) => {
   const id = Number(req.params.id);
   const action = req.body?.action;

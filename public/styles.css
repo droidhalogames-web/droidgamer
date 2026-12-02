@@ -223,7 +223,15 @@ body.call-fullscreen #call-expand { display: none; }
 .connected-actions { width: 100%; border-top: 1px solid var(--line); padding-top: 12px; }
 .chat-layout { grid-template-columns: minmax(190px,30%) minmax(0,1fr); gap: 0; align-items: stretch; overflow: hidden; }
 .match-list { overflow: auto; max-height: 65vh; border-right: 1px solid var(--line); }
-.match-item { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; padding: 14px; }
+.match-row { display: flex; border-bottom: 1px solid var(--line); }
+.match-profile { display: grid; justify-items: center; gap: 3px; padding: 8px; color: var(--sage); border: 0; background: transparent; }
+.match-profile:hover small { text-decoration: underline; }
+.match-item { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); text-align: left; padding: 10px; }
+#profile-modal { position: fixed; margin: auto; width: min(450px, 94vw); color: var(--ink); overflow-wrap: anywhere; }
+#profile-modal::backdrop { background: #090a09c9; }
+#profile-modal[open] { display: grid; gap: 10px; }
+#profile-modal-avatar .avatar-grad { width: 72px; height: 72px; }
+#profile-modal-bio:empty { display: none; }
 .match-item.active, .match-item:hover { background: var(--raised); }
 .match-item small { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .chat-panel { display: flex; flex-direction: column; height: clamp(400px, 62vh, 680px); }

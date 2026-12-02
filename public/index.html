@@ -291,6 +291,7 @@
                 <div class="avatar-grad g4" id="chat-avatar"></div>
                 <div><b id="chat-name"></b><small id="chat-status">online</small></div>
                 <div class="chat-header-actions">
+                  <button class="chat-tool" id="chat-profile" title="Ver perfil" aria-label="Ver perfil">👤</button>
                   <button class="chat-tool" id="chat-audio-call" title="Ligação de áudio" aria-label="Ligação de áudio">🎤</button>
                   <button class="chat-tool" id="chat-video-call" title="Ligação de vídeo" aria-label="Ligação de vídeo">🎥</button>
                 </div>
@@ -359,6 +360,17 @@
       <button class="btn btn-ghost btn-block" data-close-match>Continuar explorando</button>
     </div>
   </div>
+
+  <dialog id="profile-modal" class="modal-card" aria-labelledby="profile-modal-name">
+      <button class="modal-close" id="profile-modal-close" aria-label="Fechar perfil" autofocus>×</button>
+      <div id="profile-modal-avatar"></div>
+      <h2 id="profile-modal-name"></h2>
+      <p id="profile-modal-meta"></p>
+      <p id="profile-modal-bio"></p>
+      <h3>Interesses</h3>
+      <p id="profile-modal-interests"></p>
+      <button class="btn btn-primary btn-block" id="profile-chat-btn">Mandar mensagem</button>
+  </dialog>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
 

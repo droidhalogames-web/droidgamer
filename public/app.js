@@ -173,7 +173,8 @@ function contactLabel(contact) {
 
 function contactActions(contact) {
   return `<button class="btn btn-outline btn-sm" data-chat="${contact.contactId}">💬 Mensagem</button>
-    <button class="btn btn-spark btn-sm" data-call="${contact.id}">🎥 Ligar</button>`;
+    <button class="btn btn-spark btn-sm" data-call="${contact.id}">🎥 Ligar</button>
+    <button class="btn btn-outline btn-sm" data-profile="${contact.contactId}">👤 Perfil</button>`;
 }
 
 function peopleSection(title, rows, empty) {
@@ -229,20 +230,40 @@ async function loadFriends() {
   } catch (err) { toast(err.message); }
 }
 
+function showProfile(user, openChat) {
+  const dialog = $('#profile-modal');
+  $('#profile-modal-avatar').innerHTML = avatarHTML(user, 'g4');
+  $('#profile-modal-name').textContent = user.name;
+  $('#profile-modal-meta').textContent = [user.age ? `${user.age} anos` : 'Idade não informada', user.city].filter(Boolean).join(' · ');
+  $('#profile-modal-bio').textContent = user.bio || '';
+  $('#profile-modal-interests').textContent = user.interests?.join(', ') || 'Ainda não informou seus interesses.';
+  $('#profile-chat-btn').onclick = async () => {
+    dialog.close();
+    try { await openChat(); } catch (err) { toast(err.message); }
+  };
+  dialog.showModal();
+}
+
+async function openContactChat(contactId) {
+  const { matchId } = await api(`/api/contacts/${contactId}/chat`, { method: 'POST' });
+  await loadMatches();
+  switchView('matches');
+  await openMatch(matchId);
+  toast('Conversa aberta.');
+}
+
 async function handleContactAction(e) {
   const button = e.target.closest('button');
   if (!button || button.disabled) return;
-  const { chat, call } = button.dataset;
-  if (!chat && !call) return;
+  const { chat, call, profile } = button.dataset;
+  if (!chat && !call && !profile) return;
   button.disabled = true;
   try {
-    if (chat) {
-      const { matchId } = await api(`/api/contacts/${chat}/chat`, { method: 'POST' });
-      await loadMatches();
-      switchView('matches');
-      await openMatch(matchId);
-      toast('Conversa aberta.');
+    if (profile) {
+      const { user } = await api(`/api/contacts/${profile}/profile`);
+      showProfile(user, () => openContactChat(profile));
     }
+    if (chat) await openContactChat(chat);
     if (call) {
       state.socket?.emit('friend:call', { userId: Number(call) });
       toast('Chamando...');
@@ -253,6 +274,7 @@ async function handleContactAction(e) {
 $('#friends-directory').addEventListener('click', handleContactAction);
 $('#people-directory').addEventListener('click', handleContactAction);
 
+$('#profile-modal-close').addEventListener('click', () => $('#profile-modal').close());
 $('#people-search').addEventListener('submit', e => {
   e.preventDefault();
   peopleQuery = e.target.elements.q.value.trim();
@@ -464,14 +486,28 @@ function renderMatchList() {
     return;
   }
   list.innerHTML = state.matches.map((m) => `
-    <button class="match-item ${m.id === state.activeMatchId ? 'active' : ''}" data-match="${m.id}">
-      ${avatarHTML(m.partner, '')}
-      <div style="min-width:0"><b>${esc(m.partner.name)} ${m.partner.age || ''}</b>
-      <small>${esc(m.lastMessage)}</small></div>
-      ${m.unread ? `<span class="match-unread">${m.unread}</span>` : ''}
-    </button>`).join('');
+    <div class="match-row">
+      <button class="match-profile" data-match-profile="${m.id}" aria-label="Ver perfil de ${esc(m.partner.name)}">
+        ${avatarHTML(m.partner)}<small>Ver perfil</small>
+      </button>
+      <button class="match-item ${m.id === state.activeMatchId ? 'active' : ''}" data-match="${m.id}">
+        <div style="min-width:0"><b>${esc(m.partner.name)} ${m.partner.age || ''}</b>
+        <small>${esc(m.lastMessage)}</small></div>
+        ${m.unread ? `<span class="match-unread">${m.unread}</span>` : ''}
+      </button>
+    </div>`).join('');
   $$('.match-item').forEach((b) => b.addEventListener('click', () => openMatch(Number(b.dataset.match))));
 }
+
+function showMatchProfile(id) {
+  const match = state.matches.find(m => m.id === id);
+  if (match) showProfile(match.partner, () => openMatch(match.id));
+}
+
+$('#match-list').addEventListener('click', e => {
+  const button = e.target.closest('[data-match-profile]');
+  if (button) showMatchProfile(Number(button.dataset.matchProfile));
+});
 
 async function openMatch(id) {
   state.activeMatchId = id;
@@ -538,6 +574,7 @@ $('#chat-file-input').addEventListener('change', (e) => {
 
 $('#chat-audio-call').addEventListener('click', (e) => startDirectCall(e.currentTarget.dataset.user, true));
 $('#chat-video-call').addEventListener('click', (e) => startDirectCall(e.currentTarget.dataset.user, false));
+$('#chat-profile').addEventListener('click', () => showMatchProfile(state.activeMatchId));
 function startDirectCall(userId, audioOnly) {
   if (!userId || !state.socket?.connected) { toast('Aguarde a conexão com o servidor.'); return; }
   state.socket.emit('friend:call', { userId: Number(userId), audioOnly });
