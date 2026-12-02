@@ -544,7 +544,7 @@ function startDirectCall(userId, audioOnly) {
   toast(audioOnly ? 'Chamando por áudio...' : 'Chamando por vídeo...');
 }
 
-$('#chat-send').addEventListener('click', sendChat);
+$('#chat-send').addEventListener('click', () => sendChat());
 $('#chat-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
   else {
