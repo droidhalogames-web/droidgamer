@@ -668,8 +668,8 @@ function startRandomRoom(a, b) {
       roomId,
       duration,
       partner: {
-        alias: 'Desconhecido(a) ' + String(other.userId).padStart(3, '0'),
-        name: otherUser ? otherUser.name : 'Desconhecido(a)',
+        alias: 'Pessoa na linha',
+        name: other.anonymous ? '' : otherUser.name,
         age: otherUser ? otherUser.age : null,
         city: otherUser ? otherUser.city : '',
         photo: other.anonymous ? '' : (otherUser ? otherUser.photo : ''),
@@ -848,7 +848,7 @@ io.on('connection', (socket) => {
     if (!roomId || !payload) return;
     const room = randomRooms.get(roomId);
     if (!room) return;
-    socket.to('random:' + roomId).emit('rtc:signal', payload);
+    socket.to('random:' + roomId).emit('rtc:signal', { ...payload, roomId });
   });
 });
 

@@ -29,6 +29,12 @@ async function api(url, options = {}) {
   });
   let data = {};
   try { data = await res.json(); } catch { /* resposta vazia */ }
+  if (res.status === 401 && state.user && !url.startsWith('/api/login')) {
+    state.socket?.disconnect();
+    endCallLocal();
+    openAuth('login');
+    $('#login-error').textContent = 'Sua sessão terminou. Entre novamente para continuar.';
+  }
   if (!res.ok) throw new Error(data.error || 'Algo deu errado. Tente novamente.');
   return data;
 }
@@ -85,6 +91,7 @@ $('#login-form').addEventListener('submit', async (e) => {
   const f = new FormData(e.target);
   try {
     const { user } = await api('/api/login', { method: 'POST', body: JSON.stringify({ email: f.get('email'), password: f.get('password') }) });
+    if (state.user) { location.reload(); return; }
     enterApp(user);
     closeAuth();
   } catch (ex) { err.textContent = ex.message; }
@@ -106,14 +113,9 @@ $('#register-form').addEventListener('submit', async (e) => {
 });
 
 $('#logout-btn').addEventListener('click', async () => {
-  try { await api('/api/logout', { method: 'POST' }); } catch { /* ignore */ }
+  try { await api('/api/logout', { method: 'POST' }); } catch (err) { toast(err.message); return; }
   state.socket?.disconnect();
-  state.user = null;
-  $('#app').classList.add('hidden');
-  $('#landing').classList.remove('hidden');
-  switchView('discover');
-  refreshStats();
-  toast('Você saiu da sua conta.');
+  location.reload();
 });
 
 async function refreshStats() {
@@ -240,14 +242,19 @@ function attachDrag(el, userId) {
 }
 
 function animateOut(el, direction, userId) {
+  if (el.dataset.saving) return;
+  el.dataset.saving = 'true';
   const stamp = el.querySelector('.swipe-stamp.' + (direction === 'super' ? 'like' : direction));
   if (stamp) stamp.style.opacity = '1';
   el.style.transform = direction === 'pass' ? 'translateX(-700px) rotate(-25deg)'
     : direction === 'super' ? 'translateY(-700px) rotate(5deg)'
     : 'translateX(700px) rotate(25deg)';
   el.style.opacity = '0';
-  doSwipe(userId, direction);
-  setTimeout(() => { state.cardIndex++; renderCards(); }, 280);
+  doSwipe(userId, direction).then((saved) => {
+    if (saved) state.cardIndex++;
+    if (saved && state.cardIndex === state.profiles.length) loadDiscover();
+    else renderCards();
+  });
 }
 
 async function doSwipe(userId, direction) {
@@ -258,6 +265,7 @@ async function doSwipe(userId, direction) {
       showMatchModal(matchId);
     }
     if (direction === 'super') toast('Super like enviado! ✨');
+    return true;
   } catch (ex) { toast(ex.message); }
 }
 
@@ -404,6 +412,7 @@ function showRandomPanel(which) {
 }
 
 function startRandom() {
+  if (!state.socket?.connected) { toast('Aguarde a conexão com o servidor.'); return; }
   const min = clampInt($('#filter-min').value, 18, 99, 18);
   const max = clampInt($('#filter-max').value, 18, 99, 99);
   const filters = {
@@ -552,64 +561,76 @@ $('#call-end').addEventListener('click', () => {
 
 const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
-async function startCall() {
-  if (state.random.partner?.isBot) { toast('Este perfil de teste não faz chamadas de vídeo. Crie outra conta para testar. 💜'); return; }
-  if (state.rtc.active || !state.random.roomId) return;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    state.rtc.stream = stream;
-    $('#local-video').srcObject = stream;
-    const pc = new RTCPeerConnection(rtcConfig);
-    state.rtc.pc = pc;
-    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
-    pc.ontrack = (e) => { $('#remote-video').srcObject = e.streams[0]; };
-    pc.onicecandidate = (e) => {
-      if (e.candidate) state.socket?.emit('rtc:signal', { type: 'ice', candidate: e.candidate });
-    };
-    $('#video-stage').classList.remove('hidden');
-    state.rtc.active = true;
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    state.socket?.emit('rtc:signal', { type: 'offer', sdp: offer });
-    toast('📷 Chamada iniciada.');
-  } catch (ex) {
-    toast('Não foi possível acessar câmera/microfone: ' + ex.message);
+let pendingIce = [];
+let mediaGeneration = 0;
+
+async function openCamera() {
+  const generation = mediaGeneration;
+  state.rtc.active = true;
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  if (generation !== mediaGeneration) {
+    stream.getTracks().forEach(track => track.stop());
+    return null;
   }
+  state.rtc.stream = stream;
+  $('#local-video').srcObject = stream;
+  const pc = new RTCPeerConnection(rtcConfig);
+  state.rtc.pc = pc;
+  stream.getTracks().forEach(track => pc.addTrack(track, stream));
+  pc.ontrack = event => { $('#remote-video').srcObject = event.streams[0]; };
+  pc.onicecandidate = event => {
+    if (event.candidate) state.socket.emit('rtc:signal', { type: 'ice', candidate: event.candidate });
+  };
+  $('#video-stage').classList.remove('hidden');
+  return pc;
+}
+
+async function startCall() {
+  if (state.random.partner?.isBot || state.rtc.active || !state.random.roomId) return;
+  try {
+    const pc = await openCamera();
+    if (!pc) return;
+    await pc.setLocalDescription(await pc.createOffer());
+    state.socket.emit('rtc:signal', { type: 'offer', sdp: pc.localDescription });
+    toast('Convite de vídeo enviado.');
+  } catch (err) { endCallLocal(); toast('Não foi possível iniciar a chamada: ' + err.message); }
 }
 
 async function onRtcSignal(data) {
-  if (data.type === 'end') { endCallLocal(); toast('A outra pessoa encerrou a chamada.'); return; }
-  if (!state.random.roomId) return;
+  if (!state.random.roomId || data.roomId !== state.random.roomId) return;
+  if (data.type === 'end') { endCallLocal(); toast('Chamada encerrada.'); return; }
+  let pc = state.rtc.pc;
   try {
-    if (!state.rtc.active) {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      state.rtc.stream = stream;
-      $('#local-video').srcObject = stream;
-      const pc = new RTCPeerConnection(rtcConfig);
-      state.rtc.pc = pc;
-      stream.getTracks().forEach((t) => pc.addTrack(t, stream));
-      pc.ontrack = (e) => { $('#remote-video').srcObject = e.streams[0]; };
-      pc.onicecandidate = (e) => {
-        if (e.candidate) state.socket?.emit('rtc:signal', { type: 'ice', candidate: e.candidate });
-      };
-      $('#video-stage').classList.remove('hidden');
-      state.rtc.active = true;
+    if (data.type === 'ice') {
+      if (pc?.remoteDescription) await pc.addIceCandidate(data.candidate);
+      else pendingIce.push(data.candidate);
+      return;
     }
-    const pc = state.rtc.pc;
     if (data.type === 'offer') {
-      await pc.setRemoteDescription(data.sdp);
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      state.socket?.emit('rtc:signal', { type: 'answer', sdp: answer });
-    } else if (data.type === 'answer') {
-      await pc.setRemoteDescription(data.sdp);
-    } else if (data.type === 'ice' && data.candidate) {
-      await pc.addIceCandidate(data.candidate);
+      if (state.rtc.active || !confirm('Aceitar a chamada com câmera e microfone?')) {
+        state.socket.emit('rtc:signal', { type: 'end' });
+        endCallLocal();
+        return;
+      }
+      pc = await openCamera();
     }
-  } catch (ex) { toast('Erro na chamada: ' + ex.message); }
+    if (!pc) return;
+    await pc.setRemoteDescription(data.sdp);
+    for (const candidate of pendingIce.splice(0)) await pc.addIceCandidate(candidate);
+    if (data.type === 'offer') {
+      await pc.setLocalDescription(await pc.createAnswer());
+      state.socket.emit('rtc:signal', { type: 'answer', sdp: pc.localDescription });
+    }
+  } catch (err) {
+    endCallLocal();
+    state.socket.emit('rtc:signal', { type: 'end' });
+    toast('Não foi possível conectar o vídeo: ' + err.message);
+  }
 }
 
 function endCallLocal() {
+  mediaGeneration++;
+  pendingIce = [];
   try { state.rtc.pc?.close(); } catch { /* ignore */ }
   state.rtc.stream?.getTracks().forEach((t) => t.stop());
   state.rtc.pc = null; state.rtc.stream = null; state.rtc.active = false;
@@ -627,6 +648,13 @@ function connectSocket() {
 
   s.on('connect', () => {
     if (state.activeMatchId) s.emit('join-match', state.activeMatchId);
+  });
+  s.on('disconnect', () => {
+    clearInterval(state.timers.search);
+    clearInterval(state.timers.connection);
+    state.random.roomId = null;
+    endCallLocal();
+    showRandomPanel('idle');
   });
   s.on('online-count', (n) => {
     $('#online-count').textContent = n;
@@ -680,6 +708,7 @@ function connectSocket() {
 function fillProfileForm() {
   if (!state.user) return;
   const f = $('#profile-form');
+  pendingPhoto = state.user.photo || '';
   const set = (name, value) => { const el = f.elements.namedItem(name); if (el) el.value = value; };
   set('name', state.user.name || '');
   set('age', state.user.age || 25);
@@ -696,6 +725,7 @@ function fillProfileForm() {
     : esc(state.user.name.charAt(0).toUpperCase());
 }
 
+let pendingPhoto = '';
 $('#photo-upload-btn').addEventListener('click', () => $('#photo-file').click());
 $('#photo-file').addEventListener('change', (e) => {
   const file = e.target.files?.[0];
@@ -712,7 +742,8 @@ $('#photo-file').addEventListener('change', (e) => {
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-      $('#photo-url').value = dataUrl;
+      pendingPhoto = dataUrl;
+      $('#photo-url').value = '';
       $('#profile-photo-preview').innerHTML = `<img src="${dataUrl}" alt="Sua foto" />`;
     };
     img.src = reader.result;
@@ -721,6 +752,7 @@ $('#photo-file').addEventListener('change', (e) => {
 });
 $('#photo-url').addEventListener('input', (e) => {
   const url = e.target.value.trim();
+  pendingPhoto = url;
   if (/^https?:\/\//.test(url)) $('#profile-photo-preview').innerHTML = `<img src="${esc(url)}" alt="Sua foto" onerror="this.remove()" />`;
 });
 
@@ -733,7 +765,7 @@ $('#profile-form').addEventListener('submit', async (e) => {
     const { user } = await api('/api/profile', { method: 'PUT', body: JSON.stringify({
       name: val('name'), age: val('age'), city: val('city'), gender: val('gender'),
       bio: val('bio'), interests: val('interests').split(',').map((s) => s.trim()).filter(Boolean),
-      photo: $('#photo-url').value.trim(),
+      photo: pendingPhoto,
     }) });
     state.user = user;
     updateAvatar();
