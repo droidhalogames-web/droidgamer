@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0e1018" />
+  <meta name="theme-color" content="#161716" />
   <meta name="description" content="Blind Date — encontros aleatórios ao vivo, bate-papo anônimo, vídeo e matches reais. Meet by chance, connect for real." />
   <meta name="robots" content="index, follow" />
   <meta property="og:type" content="website" />
@@ -15,7 +15,7 @@
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebSite","name":"Blind Date","description":"Site de relacionamento com conexão automática aleatória ao vivo. Meet by chance, connect for real."}
   </script>
-  <title>Blind Date · Meet by chance, connect for real</title>
+  <title>Blind Date · Acenda a conversa</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -23,66 +23,62 @@
   <div id="landing" class="landing">
     <header class="landing-header">
       <div class="logo"><span class="logo-icon">♥</span> blinddate<span class="logo-dot">.</span></div>
-      <button class="btn btn-ghost btn-sm" data-auth="login">Entrar</button>
+      <a class="header-guide" href="#features">Como funciona</a>
+      <button class="btn btn-outline btn-sm" data-auth="login">Entrar <span aria-hidden="true">↗</span></button>
     </header>
 
     <main class="hero">
       <div class="hero-copy">
-        <div class="eyebrow">Blind Date / Encontros ao vivo</div>
-        <h1>Tudo começa<br>com um <em>oi.</em></h1>
-        <p class="hero-sub">Antes da foto, um oi. Entre numa conversa às cegas por até oito minutos. Se a sintonia for mútua, o papo continua.</p>
+        <div class="eyebrow"><span class="pulse-dot"></span> Encontros às cegas</div>
+        <h1>Acenda a<br><em>conversa.</em></h1>
+        <p class="hero-sub">Oito minutos com alguém que você ainda não conhece. Se rolar uma faísca dos dois lados, vocês continuam de onde pararam.</p>
         <div class="hero-actions">
-          <button class="btn btn-primary btn-lg" data-auth="register">Criar minha conta grátis <span>→</span></button>
-          <a class="guide-link" href="#features">Como funciona ↓</a>
+          <button class="btn btn-primary btn-lg" data-auth="register">Criar conta grátis <span aria-hidden="true">↗</span></button>
         </div>
-        <div class="hero-stats">Perfis: <span id="stat-users">—</span> · Online: <span id="stat-online">—</span> · Matches: <span id="stat-matches">—</span></div>
+        <dl class="hero-stats">
+          <div><dt>Perfis</dt><dd id="stat-users">—</dd></div>
+          <div><dt>Online</dt><dd id="stat-online">—</dd></div>
+          <div><dt>Matches</dt><dd id="stat-matches">—</dd></div>
+        </dl>
       </div>
 
-      <figure class="chat-preview">
-        <figcaption><span>Conexão às cegas</span><small>Prévia</small></figcaption>
-        <div class="preview-dialog">
-          <p>Pra quebrar o gelo: praia de manhã ou cidade à noite?</p>
-          <p>Cidade à noite. Conheço um lugar com a melhor pizza 🍕</p>
-        </div>
-        <div class="preview-foot"><span aria-hidden="true">↗</span> De um oi a um encontro</div>
+      <figure class="spark-poster">
+        <img src="/faisca.svg" width="560" height="500" alt="Dois palitos de fósforo se encontram. A chama de um ilumina o outro." />
+        <figcaption><span>Fig. 01 &nbsp;/&nbsp; A faísca</span><span>Blind Date</span></figcaption>
       </figure>
     </main>
 
     <section class="features" id="features">
-      <p class="eyebrow">Por dentro do app</p>
-      <h2>Como começa um encontro?</h2>
+      <p class="eyebrow">Como funciona</p>
+      <h2>Da curiosidade ao encontro.</h2>
       <div class="feature-grid">
         <article class="feature">
-          <div class="feature-icon">⚡</div>
-          <h3>Ligação automática aleatória</h3>
-          <p>Aperte um botão e seja conectado(a) na hora a outra pessoa online. Bate-papo anônimo com contador de tempo — e a identidade só aparece se os dois quiserem.</p>
+          <h3>Escolha seu ritmo.</h3>
+          <p>Defina a faixa de idade e com quem gostaria de conversar. Você pode sair da fila quando quiser.</p>
         </article>
         <article class="feature">
-          <div class="feature-icon">🎥</div>
-          <h3>Voz e vídeo no impulso</h3>
-          <p>Dentro da conexão aleatória, chame para ver e ouvir a pessoa. Sem agendar, sem pressão: se não der, é só pular para a próxima.</p>
+          <h3>Quebre o gelo.</h3>
+          <p>Entre na fila para um papo anônimo de até oito minutos. Puxe um assunto ou deixe a outra pessoa começar.</p>
         </article>
         <article class="feature">
-          <div class="feature-icon">💞</div>
-          <h3>Matches de verdade</h3>
-          <p>Curtiu e foi curtido(a)? Vocês viram match e podem conversar à vontade. A conexão aleatória também pode virar match com um duplo click de simpatia.</p>
+          <h3>Olho no olho?</h3>
+          <p>Convide a pessoa para uma chamada de vídeo. A câmera só entra na conversa se os dois toparem.</p>
         </article>
         <article class="feature">
-          <div class="feature-icon">🔒</div>
-          <h3>No seu controle</h3>
-          <p>Escolha a faixa de idade e o gênero antes de entrar na fila. Você pode pular ou sair da ligação a qualquer momento.</p>
+          <h3>Guarde a faísca.</h3>
+          <p>Se os dois derem match, o chat fica salvo em Conversas. Daí em diante, sem cronômetro.</p>
         </article>
       </div>
     </section>
 
     <footer class="landing-footer">
       <div class="logo"><span class="logo-icon">♥</span> blinddate<span class="logo-dot">.</span></div>
-      <p>Feito para aproximar pessoas. Seja gentil. 💜</p>
+      <p>Uma conversa de cada vez.</p>
     </footer>
   </div>
 
   <!-- ===================== AUTH MODAL ===================== -->
-  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Acesso ao Blind Date">
     <div class="modal-backdrop" data-close-auth></div>
     <div class="modal-card auth-card">
       <button class="modal-close" data-close-auth aria-label="Fechar">×</button>
@@ -137,18 +133,18 @@
     </header>
 
     <nav class="sidebar" aria-label="Navegação principal">
-      <button class="nav-item active" data-view="discover"><span class="nav-icon">✦</span><span>Descobrir</span></button>
-      <button class="nav-item nav-random" data-view="random"><span class="nav-icon">⚡</span><span>Aleatória</span><i class="nav-live"></i></button>
-      <button class="nav-item" data-view="matches"><span class="nav-icon">💬</span><span>Conversas</span><i class="nav-badge hidden" id="nav-unread">0</i></button>
-      <button class="nav-item" data-view="profile"><span class="nav-icon">👤</span><span>Perfil</span></button>
-      <button class="nav-item nav-logout" id="logout-btn"><span class="nav-icon">↪</span><span>Sair</span></button>
+      <button class="nav-item active" data-view="discover"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg><span>Descobrir</span></button>
+      <button class="nav-item nav-random" data-view="random"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c4 0 8 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-4m3-4c2-3 3-4 5-4h3m-3-3 3 3-3 3"/></svg><span>Aleatória</span><i class="nav-live"></i></button>
+      <button class="nav-item" data-view="matches"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/><path d="M8 9h8M8 13h5"/></svg><span>Conversas</span><i class="nav-badge hidden" id="nav-unread">0</i></button>
+      <button class="nav-item" data-view="profile"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Perfil</span></button>
+      <button class="nav-item nav-logout" id="logout-btn"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m5-13 5 5-5 5M8 12h12"/></svg><span>Sair</span></button>
     </nav>
 
     <main class="content">
       <!-- DESCOBRIR -->
       <section class="view active" id="view-discover">
         <div class="view-head">
-          <div><h1>Descobrir pessoas</h1><p>Deslize ou use os botões. Curtiu? Toque no coração.</p></div>
+          <div><span class="eyebrow">01 / Explorar</span><h1>Descobrir pessoas</h1><p>Deslize para conhecer. Toque no coração se alguém despertar sua curiosidade.</p></div>
           <button id="reset-discover" class="btn btn-ghost btn-sm" title="Ver perfis novamente">↺ Recomeçar</button>
         </div>
         <div class="discover-wrap">
@@ -173,7 +169,7 @@
       <!-- CONEXÃO ALEATÓRIA -->
       <section class="view" id="view-random">
         <div class="view-head">
-          <div><h1>Conexão Aleatória <span class="live-pill">AO VIVO</span></h1><p>O destino escolhe. Você decide se fica.</p></div>
+          <div><span class="eyebrow">02 / Ao acaso</span><h1>Conexão aleatória</h1><p>Um encontro sem roteiro. Você decide se fica.</p></div>
         </div>
 
         <div class="random-layout">
@@ -182,12 +178,12 @@
             <div id="random-idle" class="random-panel">
               <div class="radar">
                 <div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div>
-                <div class="radar-core">⚡</div>
+                <div class="radar-core" aria-hidden="true">✦</div>
               </div>
               <h2>Pronto(a) para o inesperado?</h2>
               <p>Vamos te ligar a uma pessoa aleatória que também está procurando. O bate-papo é anônimo e some depois de 8 minutos — a menos que os dois queiram se conhecer.</p>
-              <button id="random-start" class="btn btn-primary btn-lg">⚡ Iniciar ligação aleatória</button>
-              <div class="random-tips"><span>🎭 Anônimo até decidir</span><span>⏱ 8 minutos</span><span>⏭ Pule quando quiser</span></div>
+              <button id="random-start" class="btn btn-primary btn-lg">Procurar uma conexão ↗</button>
+              <div class="random-tips"><span>Papo anônimo</span><span>Até 8 minutos</span><span>Pule quando quiser</span></div>
               <p class="demo-hint">Sem ninguém online? Após 10 segundos conectamos você a um perfil de teste para experimentar a função.</p>
             </div>
 
@@ -243,14 +239,14 @@
               <label>Idade máx.<input id="filter-max" type="number" value="99" min="18" max="99" /></label>
             </div>
             <label class="check-row"><input id="filter-anonymous" type="checkbox" checked /> <span>Modo anônimo (sua foto só aparece após match)</span></label>
-            <div class="side-note"><b>Como funciona:</b><br />1️⃣ Você entra na fila<br />2️⃣ O sistema te liga a alguém<br />3️⃣ Conversem, usem vídeo se quiserem<br />4️⃣ Se os dois clicarem em "Dar match", viram match para sempre 💞</div>
+            <div class="side-note"><b>Quer continuar depois?</b><br />Toque em “Dar match”. Se a outra pessoa também topar, vocês se encontram em Conversas.</div>
           </aside>
         </div>
       </section>
 
       <!-- CONVERSAS -->
       <section class="view" id="view-matches">
-        <div class="view-head"><div><h1>Conversas</h1><p>Seus matches e histórias começadas.</p></div></div>
+          <div class="view-head"><div><span class="eyebrow">03 / Afinidades</span><h1>Conversas</h1><p>Retome o papo com quem também escolheu você.</p></div></div>
         <div class="chat-layout">
           <aside class="match-list" id="match-list"></aside>
           <div class="chat-panel" id="chat-panel">
@@ -273,7 +269,7 @@
 
       <!-- PERFIL -->
       <section class="view" id="view-profile">
-        <div class="view-head"><div><h1>Meu perfil</h1><p>Um perfil honesto chama mais atenção. Mostre quem você é.</p></div></div>
+        <div class="view-head"><div><span class="eyebrow">04 / Sobre você</span><h1>Meu perfil</h1><p>Uma foto, uma história e o que faz seus olhos brilharem.</p></div></div>
         <div class="profile-layout">
           <div class="profile-preview">
             <div class="profile-photo" id="profile-photo-preview"><span>?</span></div>
