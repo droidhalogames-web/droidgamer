@@ -240,6 +240,7 @@
               </div>
               <div id="video-stage" class="video-stage hidden">
                 <video id="remote-video" autoplay playsinline muted></video>
+                <div id="audio-partner" class="audio-partner hidden" aria-hidden="true">?</div>
                 <audio id="remote-audio" autoplay></audio>
                 <video id="local-video" autoplay playsinline muted></video>
                 <button id="audio-unlock" class="btn btn-primary btn-sm" title="Toque se não ouvir a outra pessoa">🔊 Áudio</button>
@@ -289,9 +290,19 @@
               <div class="chat-header">
                 <div class="avatar-grad g4" id="chat-avatar"></div>
                 <div><b id="chat-name"></b><small id="chat-status">online</small></div>
+                <div class="chat-header-actions">
+                  <button class="chat-tool" id="chat-audio-call" title="Ligação de áudio" aria-label="Ligação de áudio">🎤</button>
+                  <button class="chat-tool" id="chat-video-call" title="Ligação de vídeo" aria-label="Ligação de vídeo">🎥</button>
+                </div>
               </div>
               <div class="messages" id="messages"></div>
               <div class="typing-line hidden" id="chat-typing">digitando...</div>
+              <div class="chat-tools">
+                <button class="chat-tool" id="chat-emoji" title="Emojis" aria-label="Emojis">😊</button>
+                <button class="chat-tool" id="chat-file" title="Enviar arquivo" aria-label="Enviar arquivo">📎</button>
+                <input type="file" id="chat-file-input" hidden />
+                <div id="emoji-picker" class="emoji-picker hidden" aria-label="Emojis"></div>
+              </div>
               <div class="chat-input">
                 <input id="chat-input" type="text" maxlength="2000" placeholder="Escreva uma mensagem..." autocomplete="off" />
                 <button id="chat-send" class="btn btn-primary btn-sm">Enviar</button>

@@ -10,7 +10,7 @@ const state = {
   cardIndex: 0,
   matches: [],
   activeMatchId: null,
-  random: { roomId: null, partner: null, endsAt: 0, searchStart: 0, sparkSent: false, friendCall: false },
+  random: { roomId: null, partner: null, endsAt: 0, searchStart: 0, sparkSent: false, friendCall: false, audioOnly: false },
   rtc: { pc: null, stream: null, remoteStream: null, active: false },
   timers: { search: null, connection: null, typing: null },
 };
@@ -484,7 +484,7 @@ async function openMatch(id) {
   try {
     const { messages } = await api(`/api/matches/${id}/messages`);
     const box = $('#messages');
-    box.innerHTML = messages.map((msg) => bubbleHTML(msg.text, msg.mine)).join('');
+    box.innerHTML = messages.map((msg) => bubbleHTML(msg.text, msg.mine, msg)).join('');
     box.scrollTop = box.scrollHeight;
     loadMatches();
   } catch (ex) { toast(ex.message); }
@@ -494,10 +494,54 @@ function renderChatHeader(m) {
   $('#chat-name').textContent = `${m.partner.name} ${m.partner.age || ''}`;
   $('#chat-status').textContent = m.partner.online ? '● online agora' : 'offline';
   $('#chat-avatar').innerHTML = avatarHTML(m.partner, '');
+  $('#chat-audio-call').dataset.user = m.partner.id;
+  $('#chat-video-call').dataset.user = m.partner.id;
 }
 
-function bubbleHTML(text, mine) {
-  return `<div class="bubble ${mine ? 'mine' : 'them'}">${esc(text)}</div>`;
+function bubbleHTML(text, mine, msg = {}) {
+  const side = mine ? 'mine' : 'them';
+  if (msg.kind === 'image' && msg.fileData) {
+    return `<div class="bubble ${side} image"><img src="${esc(msg.fileData)}" alt="${esc(msg.fileName || 'imagem enviada')}" /></div>`;
+  }
+  if (msg.kind === 'file' && msg.fileData) {
+    return `<div class="bubble ${side} file"><a href="${esc(msg.fileData)}" download="${esc(msg.fileName || 'arquivo')}">📎 ${esc(msg.fileName || 'arquivo')}</a></div>`;
+  }
+  return `<div class="bubble ${side}">${esc(text)}</div>`;
+}
+
+const EMOJIS = ['😀','😂','🥰','😍','😎','🤔','😭','😡','👍','👎','👏','🙏','💜','❤️','✨','🔥','💯','🎉','🍕','☕','🌙','⚡','💞','🚀'];
+$('#emoji-picker').innerHTML = EMOJIS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('');
+$('#chat-emoji').addEventListener('click', () => $('#emoji-picker').classList.toggle('hidden'));
+$('#emoji-picker').addEventListener('click', (e) => {
+  const emoji = e.target.closest('button')?.dataset.emoji;
+  if (!emoji) return;
+  const input = $('#chat-input');
+  input.value += emoji;
+  input.focus();
+  $('#emoji-picker').classList.add('hidden');
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#emoji-picker') && !e.target.closest('#chat-emoji')) $('#emoji-picker').classList.add('hidden');
+});
+
+$('#chat-file').addEventListener('click', () => $('#chat-file-input').click());
+$('#chat-file-input').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 1_500_000) { toast('Escolha um arquivo de até 1,5 MB.'); return; }
+  const reader = new FileReader();
+  reader.onload = () => sendChat('', { data: reader.result, name: file.name, type: file.type });
+  reader.onerror = () => toast('Não foi possível ler o arquivo.');
+  reader.readAsDataURL(file);
+});
+
+$('#chat-audio-call').addEventListener('click', (e) => startDirectCall(e.currentTarget.dataset.user, true));
+$('#chat-video-call').addEventListener('click', (e) => startDirectCall(e.currentTarget.dataset.user, false));
+function startDirectCall(userId, audioOnly) {
+  if (!userId || !state.socket?.connected) { toast('Aguarde a conexão com o servidor.'); return; }
+  state.socket.emit('friend:call', { userId: Number(userId), audioOnly });
+  toast(audioOnly ? 'Chamando por áudio...' : 'Chamando por vídeo...');
 }
 
 $('#chat-send').addEventListener('click', sendChat);
@@ -509,12 +553,12 @@ $('#chat-input').addEventListener('keydown', (e) => {
     state.timers.typing = setTimeout(() => state.socket?.emit('typing', { matchId: state.activeMatchId, isTyping: false }), 1200);
   }
 });
-function sendChat() {
+function sendChat(overrideText, file) {
   const input = $('#chat-input');
-  const text = input.value.trim();
-  if (!text || !state.activeMatchId) return;
+  const text = (overrideText === undefined ? input.value : overrideText).trim();
+  if ((!text && !file) || !state.activeMatchId) return;
   if (!state.socket?.connected) { toast('Reconectando ao chat...'); return; }
-  state.socket.emit('chat-message', { matchId: state.activeMatchId, text });
+  state.socket.emit('chat-message', { matchId: state.activeMatchId, text, file: file || null });
   state.socket.emit('typing', { matchId: state.activeMatchId, isTyping: false });
   input.value = '';
 }
@@ -577,6 +621,7 @@ function onRandomFound(data) {
   state.random.endsAt = Date.now() + data.duration * 1000;
   state.random.sparkSent = false;
   state.random.friendCall = !!data.friendCall;
+  state.random.audioOnly = !!data.audioOnly;
   const p = data.partner;
   $('#random-partner-avatar').textContent = (p.anonymous ? '?' : (p.name || '?').charAt(0)).toUpperCase();
   $('#random-partner-name').textContent = p.anonymous ? p.alias : p.name;
@@ -586,6 +631,9 @@ function onRandomFound(data) {
   $('#random-spark').disabled = false;
   $('#random-chat').innerHTML = `<div class="bubble system">⚡ Conexão estabelecida! Vocês têm 8 minutos. Seja gentil.</div>`;
   $('#random-typing').classList.add('hidden');
+  $('#video-stage').classList.toggle('audio-only', !!state.random.audioOnly);
+  $('#audio-partner').textContent = (state.random.partner?.name || state.random.partner?.alias || '?').charAt(0).toUpperCase();
+  $('#audio-partner').classList.toggle('hidden', !state.random.audioOnly);
   showRandomPanel('connected');
   clearInterval(state.timers.connection);
   state.timers.connection = setInterval(() => {
@@ -602,6 +650,7 @@ function onRandomEnded(reason) {
   endCallLocal();
   state.random.roomId = null;
   state.random.friendCall = false;
+  state.random.audioOnly = false;
   showRandomPanel('idle');
   const msg = {
     skip: 'Você pulou para a próxima conexão.',
@@ -750,9 +799,12 @@ function createPeer() {
   return pc;
 }
 
-async function addLocalMedia(pc) {
+async function addLocalMedia(pc, audioOnly = false) {
   const generation = mediaGeneration;
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: audioOnly ? false : true,
+  });
   if (generation !== mediaGeneration) {
     stream.getTracks().forEach(track => track.stop());
     return false;
@@ -763,6 +815,9 @@ async function addLocalMedia(pc) {
     track.enabled = true;
     pc.addTrack(track, stream);
   });
+  $('#video-stage').classList.toggle('audio-only', !!audioOnly);
+  $('#audio-partner').textContent = (state.random.partner?.name || state.random.partner?.alias || '?').charAt(0).toUpperCase();
+  $('#audio-partner').classList.toggle('hidden', !audioOnly);
   setCallFullscreen(true);
   return true;
 }
@@ -771,7 +826,7 @@ async function startCall() {
   if (state.rtc.active || !state.random.roomId) return;
   try {
     const pc = createPeer();
-    if (!await addLocalMedia(pc)) return;
+    if (!await addLocalMedia(pc, !!state.random.audioOnly)) return;
     const offer = await pc.createOffer();
     offer.sdp = forceH264(offer.sdp);
     await pc.setLocalDescription(offer);
@@ -826,6 +881,8 @@ function endCallLocal() {
   $('#remote-audio').srcObject = null;
   $('#remote-audio').pause();
   $('#local-video').srcObject = null;
+  $('#video-stage').classList.remove('audio-only');
+  $('#audio-partner').classList.add('hidden');
   $('#audio-unlock').textContent = '🔊 Áudio';
   $('#audio-unlock').classList.remove('active');
   setCallFullscreen(false);
@@ -868,7 +925,7 @@ function connectSocket() {
     if (matchId === state.activeMatchId && !$('#chat-active').classList.contains('hidden')) {
       const box = $('#messages');
       const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-      box.insertAdjacentHTML('beforeend', bubbleHTML(message.text, mine));
+      box.insertAdjacentHTML('beforeend', bubbleHTML(message.text, mine, message));
       if (atBottom) box.scrollTop = box.scrollHeight;
     } else if (!mine) {
       toast(`💬 Nova mensagem de ${state.matches.find((m) => m.id === matchId)?.partner.name || 'alguém'}`);
@@ -883,8 +940,8 @@ function connectSocket() {
 
   s.on('random:queued', onRandomQueued);
   s.on('friend:calling', () => toast('Chamando seu amigo...'));
-  s.on('friend:incoming', ({ callId, from }) => {
-    const accepted = confirm(`${from} quer fazer uma chamada de vídeo com você. Aceitar?`);
+  s.on('friend:incoming', ({ callId, from, audioOnly }) => {
+    const accepted = confirm(audioOnly ? `${from} quer ligar com você por áudio. Aceitar?` : `${from} quer fazer uma chamada de vídeo com você. Aceitar?`);
     s.emit('friend:call-answer', { callId, accept: accepted });
   });
   s.on('friend:call-declined', () => toast('A pessoa não aceitou a chamada.'));

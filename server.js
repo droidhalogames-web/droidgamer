@@ -78,14 +78,18 @@ CREATE INDEX IF NOT EXISTS contacts_recipient ON contacts(recipient);
 db.function('search_name', { deterministic: true }, name =>
   name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
 
-// Migração: login com Google
+// Migrações
 try { db.prepare('ALTER TABLE users ADD COLUMN google_id TEXT').run(); } catch { /* coluna já existe */ }
+try { db.prepare("ALTER TABLE messages ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'").run(); } catch { /* coluna já existe */ }
+try { db.prepare('ALTER TABLE messages ADD COLUMN file_data TEXT').run(); } catch { /* coluna já existe */ }
+try { db.prepare('ALTER TABLE messages ADD COLUMN file_name TEXT').run(); } catch { /* coluna já existe */ }
+try { db.prepare('ALTER TABLE messages ADD COLUMN file_type TEXT').run(); } catch { /* coluna já existe */ }
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: false },
-  maxHttpBufferSize: 1e6,
+  maxHttpBufferSize: 4e6,
 });
 
 app.set('trust proxy', 1);
@@ -511,6 +515,10 @@ app.get('/api/matches/:id/messages', auth, (req, res) => {
     messages: rows.map((m) => ({
       id: m.id,
       text: m.text,
+      kind: m.kind || 'text',
+      fileData: m.file_data || '',
+      fileName: m.file_name || '',
+      fileType: m.file_type || '',
       mine: m.sender_id === req.user.id,
       at: m.created_at,
     })),
@@ -537,6 +545,15 @@ function cleanPhoto(v) {
   if (s.startsWith('data:image/') && s.length < 900_000) return s;
   if (/^https?:\/\/\S{4,500}$/.test(s)) return s;
   return '';
+}
+
+function cleanFile(file) {
+  if (!file) return null;
+  const data = String(file.data || '');
+  const name = clean(file.name, 120) || 'arquivo';
+  const type = clean(file.type, 80);
+  if (!/^data:[^;,]+;base64,[A-Za-z0-9+/=\r\n]+$/.test(data) || data.length > 2_500_000) return null;
+  return { data, name, type };
 }
 
 /* --------------------------- sockets / realtime ------------------------ */
@@ -694,6 +711,7 @@ function startFriendRoom(call) {
       roomId,
       duration: 480,
       friendCall: true,
+      audioOnly: !!call.audioOnly,
       initiator: m.userId === call.callerId,
       partner: {
         alias: otherUser?.name || 'Amigo(a)',
@@ -777,19 +795,23 @@ io.on('connection', (socket) => {
     socket.join('match:' + id);
   });
 
-  socket.on('friend:call', ({ userId: target } = {}) => {
+  socket.on('friend:call', ({ userId: target, audioOnly } = {}) => {
     const targetId = Number(target);
     if (!Number.isSafeInteger(targetId) || targetId === userId) return;
     const contact = db.prepare(`
       SELECT id FROM contacts WHERE accepted = 1
         AND ((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?))
     `).get(userId, targetId, targetId, userId);
-    if (!contact) return socket.emit('friend:call-error', 'Você precisa ser amigo(a) dessa pessoa para ligar.');
+    const match = db.prepare('SELECT id FROM matches WHERE (user1 = ? AND user2 = ?) OR (user1 = ? AND user2 = ?)')
+      .get(userId, targetId, targetId, userId);
+    if (!contact && !match) return socket.emit('friend:call-error', 'Você precisa ser amigo(a) ou ter um match com essa pessoa para ligar.');
     const targets = [...(socketsByUser.get(targetId) || [])];
     if (!targets.length) return socket.emit('friend:call-error', 'Essa pessoa não está online agora.');
     const callId = crypto.randomBytes(5).toString('hex');
-    pendingFriendCalls.set(callId, { callerId: userId, targetId, callerSocket: socket.id, targetSocket: targets[0] });
-    io.to(targets[0]).emit('friend:incoming', { callId, from: user.name, fromId: userId });
+    pendingFriendCalls.set(callId, {
+      callerId: userId, targetId, callerSocket: socket.id, targetSocket: targets[0], audioOnly: !!audioOnly,
+    });
+    io.to(targets[0]).emit('friend:incoming', { callId, from: user.name, fromId: userId, audioOnly: !!audioOnly });
     setTimeout(() => pendingFriendCalls.delete(callId), 60_000);
   });
 
@@ -804,16 +826,25 @@ io.on('connection', (socket) => {
   socket.on('chat-message', (payload) => {
     const matchId = Number(payload?.matchId);
     const text = clean(payload?.text, 2000);
-    if (!text) return;
+    const file = cleanFile(payload?.file);
+    if (!text && !file) return;
     const match = db.prepare('SELECT * FROM matches WHERE id = ? AND (user1 = ? OR user2 = ?)').get(matchId, userId, userId);
     if (!match) return;
-    const info = db.prepare('INSERT INTO messages (match_id, sender_id, text) VALUES (?, ?, ?)').run(matchId, userId, text);
+    const kind = file ? (/^data:image\//.test(file.data) ? 'image' : 'file') : 'text';
+    const info = db.prepare(`
+      INSERT INTO messages (match_id, sender_id, text, kind, file_data, file_name, file_type)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(matchId, userId, text, kind, file?.data || null, file?.name || null, file?.type || null);
     io.to('match:' + matchId).emit('chat-message', {
       matchId,
-      message: { id: info.lastInsertRowid, text, at: new Date().toISOString(), senderId: userId },
+      message: {
+        id: info.lastInsertRowid, text, kind, at: new Date().toISOString(), senderId: userId,
+        fileName: file?.name || '', fileType: file?.type || '', fileData: file?.data || '',
+      },
     });
     const other = match.user1 === userId ? match.user2 : match.user1;
-    socketsByUser.get(other)?.forEach((sid) => io.to(sid).emit('push-match', { matchId, text, from: user.name }));
+    const preview = file ? `📎 ${file.name}` : text;
+    socketsByUser.get(other)?.forEach((sid) => io.to(sid).emit('push-match', { matchId, text: preview, from: user.name }));
   });
 
   socket.on('typing', (payload) => {
