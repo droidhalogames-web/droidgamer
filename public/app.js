@@ -632,6 +632,28 @@ const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 let pendingIce = [];
 let mediaGeneration = 0;
 
+function forceH264(sdp) {
+  const lines = sdp.split(/\r\n|\n/);
+  const index = lines.findIndex((line) => line.startsWith('m=video '));
+  if (index < 0) return sdp;
+  const parts = lines[index].split(' ');
+  const codecs = new Map();
+  for (const line of lines) {
+    const map = line.match(/^a=rtpmap:(\d+)\s+([^\s/]+)/i);
+    if (map) codecs.set(map[1], map[2].toLowerCase());
+  }
+  const h264 = parts.slice(3).filter((pt) => codecs.get(pt) === 'h264');
+  if (!h264.length) return sdp;
+  lines[index] = [...parts.slice(0, 3), ...h264].join(' ');
+  const filtered = lines.filter((line, i) => {
+    if (i === index) return true;
+    if (line.startsWith('a=ssrc-group:FID')) return false;
+    const map = line.match(/^a=(?:rtpmap|fmtp|rtcp-fb):(\d+)\s/i);
+    return !map || h264.includes(map[1]);
+  });
+  return filtered.join('\r\n');
+}
+
 function playRemoteAudio() {
   const audio = $('#remote-audio');
   const button = $('#audio-unlock');
@@ -692,7 +714,9 @@ async function startCall() {
   try {
     const pc = createPeer();
     if (!await addLocalMedia(pc)) return;
-    await pc.setLocalDescription(await pc.createOffer());
+    const offer = await pc.createOffer();
+    offer.sdp = forceH264(offer.sdp);
+    await pc.setLocalDescription(offer);
     state.socket.emit('rtc:signal', { type: 'offer', sdp: pc.localDescription });
     toast('Convite de vídeo enviado.');
   } catch (err) { endCallLocal(); toast('Não foi possível iniciar a chamada: ' + err.message); }
@@ -718,7 +742,9 @@ async function onRtcSignal(data) {
       await pc.setRemoteDescription(data.sdp);
       for (const candidate of pendingIce.splice(0)) await pc.addIceCandidate(candidate);
       if (!await addLocalMedia(pc)) return;
-      await pc.setLocalDescription(await pc.createAnswer());
+      const answer = await pc.createAnswer();
+      answer.sdp = forceH264(answer.sdp);
+      await pc.setLocalDescription(answer);
       state.socket.emit('rtc:signal', { type: 'answer', sdp: pc.localDescription });
       return;
     }
