@@ -93,6 +93,11 @@ const io = new Server(server, {
 });
 
 app.set('trust proxy', 1);
+// A entrada antiga deve abrir a mesma instalação que guarda as conversas.
+if (process.env.RENDER === 'true') {
+  const primarySite = process.env.PRIMARY_SITE_URL || 'https://prompt-period-mainland-try.trycloudflare.com';
+  app.get(['/', '/index.html'], (_req, res) => res.redirect(302, primarySite));
+}
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 
